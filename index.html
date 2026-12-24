@@ -1,0 +1,5451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAMPA — The Great Indian Taste | 3D Showcase</title>
+  <meta name="description" content="Interactive 3D showcase for Campa Beverages — celebrating 50+ years of The Great Indian Taste. Explore Campa Cola, Orange, Lemon, Power-Up, Cricket, and Campa POP." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235E2CA5'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-style='italic' font-weight='900' font-size='28' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <style>
+    /* ==========================================================================
+       CAMPA 3D SHOWCASE — LIGHT MINIMALIST TOKENS & DYNAMIC FLAVOR VARIABLES
+       ========================================================================== */
+    :root {
+      --bg: #F7F5FC;
+      --accent: #5E2CA5;
+      --accent-text: #4B2188;
+      --secondary: #E8483C;
+      --gold: #D4A64A;
+      --gold-dark: #9B6F18;
+      --halo-1: rgba(94, 44, 165, 0.24);
+      --halo-2: rgba(232, 72, 60, 0.16);
+      --pill-ink: #FFFFFF;
+      --secondary-ink: #FFFFFF;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #FFFFFF;
+      --surface-subtle: rgba(28, 22, 43, 0.045);
+      --border: rgba(28, 22, 43, 0.09);
+      --border-strong: rgba(28, 22, 43, 0.16);
+      --text: #1C162B;
+      --text-muted: #5C5470;
+      --text-dim: #766E88;
+      --shadow-sm: 0 6px 20px rgba(28, 22, 43, 0.06);
+      --shadow-md: 0 14px 36px rgba(28, 22, 43, 0.10);
+      --shadow-xl: 0 24px 60px rgba(28, 22, 43, 0.11);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+      --header-h: 72px;
+      --font-display: 'Barlow Condensed', 'Impact', 'Arial Narrow', sans-serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --transition-theme: 0.5s ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color var(--transition-theme);
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 8%, var(--halo-1) 0%, transparent 38%),
+        radial-gradient(circle at 86% 18%, var(--halo-2) 0%, transparent 40%);
+      color: var(--text);
+      transition: background-color var(--transition-theme), color var(--transition-theme);
+      position: relative;
+    }
+
+    /* Subtle architectural dot grid for studio refinement */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image: radial-gradient(rgba(28, 22, 43, 0.055) 1px, transparent 0);
+      background-size: 26px 26px;
+      opacity: 0.55;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent 80%);
+    }
+
+    button, a {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================================
+       1. TOP HEADER & PRODUCT NAVIGATOR
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 20px rgba(28, 22, 43, 0.04);
+      transition: background var(--transition-theme), border-color var(--transition-theme);
+    }
+
+    .header-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      min-height: var(--header-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(1.9rem, 2.6vw, 2.45rem);
+      letter-spacing: -0.02em;
+      line-height: 0.9;
+      text-transform: uppercase;
+      color: var(--accent);
+      text-shadow: 0 2px 0 rgba(28, 22, 43, 0.06);
+      padding-right: 4px;
+      transition: color var(--transition-theme);
+    }
+
+    .heritage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, #E7C36F 0%, var(--gold) 55%, #C19132 100%);
+      color: #1C162B;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid rgba(155, 111, 24, 0.25);
+      box-shadow: 0 4px 14px rgba(212, 166, 74, 0.30);
+      white-space: nowrap;
+    }
+
+    .product-nav {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 4px 6px;
+      mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+    }
+
+    .product-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nav-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+      transition: background 0.28s ease, color 0.28s ease, border-color 0.28s ease, transform 0.24s ease, box-shadow 0.28s ease;
+      white-space: nowrap;
+    }
+
+    .nav-pill:hover {
+      background: #FFFFFF;
+      color: var(--text);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-pill.active {
+      background: var(--accent);
+      color: var(--pill-ink);
+      border-color: var(--accent);
+      box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+
+    .nav-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 2px rgba(28, 22, 43, 0.08);
+    }
+
+    .nav-pill.active .nav-dot {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+    }
+
+    .nav-pill-tag {
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(212, 166, 74, 0.22);
+      color: #5C3D08;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-pill.active .nav-pill-tag {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--pill-ink);
+    }
+
+    .cart-btn {
+      flex-shrink: 0;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: var(--radius-pill);
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.22s ease;
+    }
+
+    .cart-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .cart-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .cart-count {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: var(--secondary);
+      color: var(--secondary-ink);
+      font-size: 0.74rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color var(--transition-theme), color var(--transition-theme);
+    }
+
+    .cart-count.bump {
+      transform: scale(1.32);
+    }
+
+    /* ==========================================================================
+       2. INTERACTIVE 3D SHOWCASE STAGE
+       ========================================================================== */
+    .showcase-section {
+      position: relative;
+      z-index: 1;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+    }
+
+    /* Horizontal flavor hero strip above stage */
+    .stage-top-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .flavor-heading-group {
+      max-width: 680px;
+    }
+
+    .flavor-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      margin-bottom: 4px;
+      transition: color var(--transition-theme);
+    }
+
+    .flavor-eyebrow .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--secondary);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--secondary) 22%, transparent);
+      transition: background-color var(--transition-theme), box-shadow var(--transition-theme);
+    }
+
+    .flavor-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(2.4rem, 5vw, 4.1rem);
+      line-height: 0.92;
+      letter-spacing: -0.015em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .flavor-tagline {
+      margin-top: 6px;
+      font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Size Selector Strip (left to right) */
+    .size-selector-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .size-selector-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .size-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 5px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: border-color var(--transition-theme), background var(--transition-theme);
+    }
+
+    .size-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 14px;
+      min-width: 72px;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--text-muted);
+      transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+      position: relative;
+    }
+
+    .size-pill:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
+    .size-pill.active {
+      background: var(--accent);
+      color: var(--pill-ink);
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    .size-pill:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    .size-vol {
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.05;
+    }
+
+    .size-mrp {
+      font-size: 0.69rem;
+      font-weight: 700;
+      opacity: 0.88;
+      margin-top: 1px;
+    }
+
+    .size-lock-note {
+      font-size: 0.72rem;
+      color: var(--accent-text);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 18px;
+      transition: color var(--transition-theme);
+    }
+
+    /* Main 3D Stage Card */
+    .stage-container {
+      position: relative;
+      height: clamp(500px, 68vh, 660px);
+      border-radius: 30px;
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.68) 65%, rgba(255, 255, 255, 0.90) 100%);
+      box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background var(--transition-theme), border-color var(--transition-theme);
+    }
+
+    /* Soft radial halo glow directly behind the 3D bottle */
+    .stage-halo {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(560px, 78%);
+      height: min(560px, 88%);
+      transform: translate(-50%, -49%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 46% 42%, var(--halo-1) 0%, transparent 56%),
+        radial-gradient(circle at 58% 60%, var(--halo-2) 0%, transparent 58%),
+        radial-gradient(circle at 50% 50%, rgba(212, 166, 74, 0.14) 0%, transparent 66%);
+      filter: blur(28px);
+      transition: background var(--transition-theme), opacity var(--transition-theme);
+      opacity: 0.95;
+    }
+
+    /* Giant faint watermark typography behind bottle */
+    .stage-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .stage-watermark span {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(7rem, 21vw, 19rem);
+      letter-spacing: -0.04em;
+      line-height: 0.85;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.06;
+      white-space: nowrap;
+      transform: translateY(-4%) rotate(-6deg);
+      transition: color var(--transition-theme), opacity 0.4s ease;
+    }
+
+    #bottle-canvas-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #bottle-canvas-wrap:active {
+      cursor: grabbing;
+    }
+
+    #bottle-canvas-wrap.cap-hover {
+      cursor: pointer;
+    }
+
+    #bottle-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 3;
+      color: var(--text-muted);
+    }
+
+    /* Stage Cycle Arrow Buttons (Left / Right) */
+    .cycle-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      box-shadow: var(--shadow-md);
+      transition: all 0.24s ease;
+    }
+
+    .cycle-arrow:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--pill-ink);
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    .cycle-arrow.prev { left: 16px; }
+    .cycle-arrow.next { right: 16px; }
+
+    .cycle-arrow svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Floating Interactive Tags around the 3D Stage */
+    .floating-tag {
+      position: absolute;
+      z-index: 12;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      transition: transform 0.26s ease, box-shadow 0.26s ease, border-color var(--transition-theme), background var(--transition-theme);
+    }
+
+    .floating-tag:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+      box-shadow: var(--shadow-xl), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    /* Floating Label Tag (Left side) */
+    .label-tag-card {
+      left: 78px;
+      top: 28px;
+      padding: 15px 17px;
+      max-width: 244px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tag-kicker {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color var(--transition-theme);
+    }
+
+    .label-tag-summary {
+      font-size: 0.78rem;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+
+    .label-tag-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-strong);
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--text);
+      transition: all 0.22s ease;
+    }
+
+    .label-tag-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--pill-ink);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 26%, transparent);
+    }
+
+    .flavor-highlights-mini {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mini-chip {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--accent) 9%, #FFFFFF);
+      border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent-text);
+      transition: background var(--transition-theme), color var(--transition-theme), border-color var(--transition-theme);
+    }
+
+    /* Floating Price Tag Badge (Right side) */
+    .price-tag-card {
+      right: 78px;
+      bottom: 26px;
+      width: 268px;
+      padding: 16px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .price-mrp-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .price-mrp-label {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .price-value {
+      font-family: var(--font-display);
+      font-size: 2.05rem;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .price-value span {
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-text);
+      margin-left: 4px;
+      transition: color var(--transition-theme);
+    }
+
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--radius-pill);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 2px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .qty-btn:hover {
+      background: var(--accent);
+      color: var(--pill-ink);
+    }
+
+    .qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .price-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary, .btn-secondary {
+      padding: 10px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.79rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      transition: all 0.22s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--pill-ink);
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 34%, transparent);
+    }
+
+    .btn-secondary {
+      background: #FFFFFF;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .price-tax-note {
+      font-size: 0.66rem;
+      color: var(--text-dim);
+      text-align: center;
+      margin-top: -4px;
+    }
+
+    /* Center-bottom Open Cap & Fizz Burst Trigger + Interaction Hint */
+    .stage-bottom-center {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cap-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 28px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--accent-text);
+      border: 1.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      font-size: 0.89rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow:
+        0 14px 34px rgba(28, 22, 43, 0.14),
+        0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent);
+      transition: all 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+    }
+
+    .cap-toggle-btn:hover {
+      background: var(--accent);
+      color: var(--pill-ink);
+      border-color: var(--accent);
+      transform: translateY(-2px) scale(1.04);
+      box-shadow:
+        0 16px 38px color-mix(in srgb, var(--accent) 32%, transparent),
+        0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .cap-toggle-btn.is-open {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--secondary-ink);
+      box-shadow:
+        0 14px 34px color-mix(in srgb, var(--secondary) 32%, transparent),
+        0 0 0 4px color-mix(in srgb, var(--secondary) 16%, transparent);
+    }
+
+    .cap-toggle-btn .cap-icon {
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+    }
+
+    .stage-hint {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.80);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+
+    /* Quick Spec Badge top-right inside stage */
+    .quick-meta-pill {
+      position: absolute;
+      right: 78px;
+      top: 28px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .quick-meta-pill strong {
+      color: var(--text);
+    }
+
+    .sound-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      color: var(--text);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .sound-toggle:hover {
+      background: var(--accent);
+      color: var(--pill-ink);
+    }
+
+    /* Flavor Index Dots inside stage bottom-left */
+    .stage-progress {
+      position: absolute;
+      left: 78px;
+      bottom: 28px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .progress-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(28, 22, 43, 0.20);
+      transition: all 0.25s ease;
+    }
+
+    .progress-dot.active {
+      width: 22px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+    }
+
+    /* ==========================================================================
+       3. HERITAGE & INFORMATION SECTION
+       ========================================================================== */
+    .info-section {
+      position: relative;
+      z-index: 1;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 56px 20px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 60px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 720px;
+    }
+
+    .section-eyebrow {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-dark);
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      line-height: 0.96;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .section-sub {
+      font-size: 0.96rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* Timeline Strip with Heritage Gold borders */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      position: relative;
+    }
+
+    .timeline-card {
+      position: relative;
+      padding: 26px 24px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid rgba(212, 166, 74, 0.36);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .timeline-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+      box-shadow: var(--shadow-md);
+    }
+
+    .timeline-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--gold), var(--accent));
+    }
+
+    .timeline-year {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 2.1rem;
+      color: var(--gold-dark);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .timeline-heading {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .timeline-text {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* Product Lineup Grid */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .product-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-sm);
+      transition: all 0.25s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .product-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .product-card.active-card {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 16px 34px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+
+    .product-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .product-swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(28, 22, 43, 0.38);
+      box-shadow: 0 6px 14px rgba(28, 22, 43, 0.18);
+    }
+
+    .product-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(212, 166, 74, 0.18);
+      color: #5C3D08;
+      border: 1px solid rgba(212, 166, 74, 0.34);
+    }
+
+    .product-card h3 {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 1.65rem;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .product-card-tagline {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: -6px;
+    }
+
+    .product-card-desc {
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-dim);
+      flex: 1;
+    }
+
+    .product-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .product-card-cta {
+      color: var(--accent-text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color var(--transition-theme);
+    }
+
+    /* Value Pricing & Retail Availability Split */
+    .details-split {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    .info-panel {
+      padding: 26px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .info-panel h3 {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 1.55rem;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+    }
+
+    .pricing-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .pricing-table th, .pricing-table td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pricing-table th {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      transition: color var(--transition-theme);
+    }
+
+    .pricing-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .retail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .retail-item {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(28, 22, 43, 0.03);
+      border: 1px solid var(--border);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .retail-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(212, 166, 74, 0.18);
+      border: 1px solid rgba(212, 166, 74, 0.3);
+      color: var(--gold-dark);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 1.05rem;
+    }
+
+    .retail-item strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .retail-item span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       4. FOOTER
+       ========================================================================== */
+    .site-footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: background var(--transition-theme), border-color var(--transition-theme);
+    }
+
+    .footer-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 40px 20px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .footer-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .footer-brand {
+      max-width: 440px;
+    }
+
+    .footer-tagline {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 1.5rem;
+      letter-spacing: 0.04em;
+      color: var(--gold-dark);
+      margin-top: 6px;
+    }
+
+    .footer-copy {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+    }
+
+    .footer-link-btn {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 6px 2px;
+      border-bottom: 1.5px dashed rgba(28, 22, 43, 0.22);
+      transition: all 0.2s ease;
+    }
+
+    .footer-link-btn:hover {
+      color: var(--accent-text);
+      border-bottom-color: var(--accent);
+    }
+
+    .hashtag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hashtag-chip {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--accent) 8%, #FFFFFF);
+      border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent-text);
+      transition: background var(--transition-theme), color var(--transition-theme), border-color var(--transition-theme);
+    }
+
+    /* ==========================================================================
+       5. SLIDE-OUT CART DRAWER
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 22, 43, 0.36);
+      backdrop-filter: blur(5px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cart-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 100vw);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-left: 1px solid var(--border);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(102%);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: -20px 0 60px rgba(28, 22, 43, 0.16);
+      color: var(--text);
+    }
+
+    .cart-drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-header h2 {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 1.65rem;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .close-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      font-size: 1.2rem;
+      transition: all 0.18s ease;
+    }
+
+    .close-icon-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--pill-ink);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cart-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px 12px;
+    }
+
+    .cart-empty svg {
+      width: 48px;
+      height: 48px;
+      color: var(--accent);
+      opacity: 0.45;
+      margin-bottom: 12px;
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(28, 22, 43, 0.03);
+      border: 1px solid var(--border);
+    }
+
+    .cart-item-swatch {
+      width: 44px;
+      height: 54px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(28, 22, 43, 0.14);
+    }
+
+    .cart-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .cart-item-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cart-item-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cart-item-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 7px;
+    }
+
+    .cart-item-price {
+      text-align: right;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .remove-btn {
+      font-size: 0.68rem;
+      color: #C62828;
+      font-weight: 700;
+      margin-top: 4px;
+      display: inline-block;
+    }
+
+    .drawer-footer {
+      padding: 18px 22px 22px;
+      border-top: 1px solid var(--border);
+      background: rgba(28, 22, 43, 0.025);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .summary-row.total {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text);
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .checkout-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: var(--pill-ink);
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.02em;
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 26%, transparent);
+      transition: all 0.2s ease;
+    }
+
+    .checkout-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .checkout-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       6. MODALS (NUTRITION LABEL & LEGAL / INFO)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(28, 22, 43, 0.42);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-dialog {
+      width: min(600px, 100%);
+      max-height: min(88vh, 800px);
+      overflow-y: auto;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 32px 80px rgba(28, 22, 43, 0.22);
+      transform: translateY(16px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      color: var(--text);
+    }
+
+    .modal-backdrop.open .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header h2 {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 1.75rem;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .modal-subtitle {
+      font-size: 0.78rem;
+      color: var(--accent-text);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .modal-body {
+      padding: 20px 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .modal-body h4 {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .nutrition-box {
+      border: 2px solid var(--text);
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .nutrition-box-title {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      border-bottom: 4px solid var(--text);
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .nutrition-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .nutrition-table th, .nutrition-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .nutrition-table th:first-child, .nutrition-table td:first-child {
+      text-align: left;
+    }
+
+    .nutrition-table thead th {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    .nutrition-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .nutrition-sub {
+      padding-left: 18px !important;
+      color: var(--text-muted);
+    }
+
+    .fssai-card {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(28, 22, 43, 0.035);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .fssai-card strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+
+    .legal-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 11px 18px;
+      border-radius: var(--radius-pill);
+      background: #1C162B;
+      border: 1px solid rgba(212, 166, 74, 0.55);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 14px 34px rgba(28, 22, 43, 0.28);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      animation: toastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 1180px) {
+      .label-tag-card { left: 68px; max-width: 215px; }
+      .price-tag-card { right: 68px; width: 244px; }
+      .quick-meta-pill { right: 68px; }
+      .stage-progress { left: 68px; }
+      .timeline-grid { grid-template-columns: 1fr; }
+      .details-split { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 960px) {
+      .header-inner {
+        flex-wrap: wrap;
+        padding: 10px 14px;
+      }
+
+      .product-nav {
+        order: 3;
+        width: 100%;
+        flex-basis: 100%;
+        padding-top: 6px;
+        border-top: 1px solid var(--border);
+      }
+
+      .stage-top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .size-selector-wrap {
+        align-items: flex-start;
+        width: 100%;
+      }
+
+      .size-strip {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+      }
+
+      /* On mobile/tablet, place floating tags cleanly below stage in a tidy grid */
+      .stage-container {
+        height: 440px;
+      }
+
+      .label-tag-card,
+      .price-tag-card {
+        position: static;
+        width: 100%;
+        max-width: none;
+      }
+
+      .mobile-tags-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 12px;
+      }
+
+      .quick-meta-pill {
+        right: 12px;
+        top: 12px;
+      }
+
+      .stage-progress {
+        left: 12px;
+        bottom: auto;
+        top: 14px;
+      }
+
+      .cycle-arrow {
+        width: 40px;
+        height: 40px;
+      }
+
+      .cycle-arrow.prev { left: 10px; }
+      .cycle-arrow.next { right: 10px; }
+
+      .stage-bottom-center {
+        bottom: 14px;
+      }
+
+      .cap-toggle-btn {
+        padding: 11px 20px;
+        font-size: 0.82rem;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .showcase-section {
+        padding: 12px 12px 32px;
+      }
+
+      .info-section {
+        padding: 36px 12px 52px;
+        gap: 42px;
+      }
+
+      .stage-container {
+        height: 400px;
+        border-radius: 22px;
+      }
+
+      .mobile-tags-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-hint {
+        display: none;
+      }
+
+      .heritage-badge {
+        font-size: 0.58rem;
+        padding: 3px 7px;
+      }
+
+      .cart-btn-text {
+        display: none;
+      }
+
+      .size-pill {
+        min-width: 64px;
+        padding: 6px 10px;
+      }
+    }
+
+    /* Desktop wrapper stays invisible so tags float inside stage */
+    @media (min-width: 961px) {
+      .mobile-tags-grid {
+        display: contents;
+      }
+    }
+
+    /* ==========================================================================
+       7. 3D STAGE LOADER, HOTSPOTS, BULK TOGGLE & CHECKOUT MODAL POLISH
+       ========================================================================== */
+    .stage-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background:
+        radial-gradient(circle at 50% 48%, var(--halo-1) 0%, transparent 55%),
+        var(--bg);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .stage-loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-ring {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid color-mix(in srgb, var(--accent) 18%, transparent);
+      border-top-color: var(--accent);
+      border-right-color: var(--gold);
+      animation: campaspin 0.9s linear infinite;
+    }
+
+    .loader-text {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    @keyframes campaspin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 3D-Anchored Interactive Hotspot Pins */
+    .hotspots-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .hotspot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+      will-change: transform, opacity;
+    }
+
+    .hotspot.is-hidden {
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    .hotspot-pin {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(28, 22, 43, 0.22), 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent);
+      display: grid;
+      place-items: center;
+      color: var(--accent-text);
+      font-size: 0.72rem;
+      font-weight: 900;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+      animation: hotspotPulse 2.4s ease-in-out infinite;
+    }
+
+    .hotspot-pin:hover,
+    .hotspot.open .hotspot-pin {
+      background: var(--accent);
+      color: var(--pill-ink);
+      transform: scale(1.16);
+      animation: none;
+    }
+
+    @keyframes hotspotPulse {
+      0%, 100% { box-shadow: 0 6px 18px rgba(28, 22, 43, 0.2), 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+      50% { box-shadow: 0 6px 20px rgba(28, 22, 43, 0.22), 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); }
+    }
+
+    .hotspot-tooltip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 12px);
+      transform: translateX(-50%) translateY(6px);
+      min-width: 205px;
+      max-width: 245px;
+      padding: 10px 13px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 34px rgba(28, 22, 43, 0.18);
+      color: var(--text);
+      font-size: 0.76rem;
+      line-height: 1.45;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20;
+    }
+
+    .hotspot-tooltip::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: rgba(255, 255, 255, 0.95);
+    }
+
+    .hotspot.open .hotspot-tooltip {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hotspot-tooltip strong {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--accent-text);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hotspot-action {
+      margin-top: 7px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: var(--pill-ink);
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Bulk Pack Toggle inside Price Tag */
+    .pack-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .pack-btn {
+      padding: 6px 8px;
+      border-radius: var(--radius-pill);
+      font-size: 0.69rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: all 0.22s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .pack-btn.active {
+      background: #FFFFFF;
+      color: var(--accent-text);
+      box-shadow: 0 3px 10px rgba(28, 22, 43, 0.12);
+    }
+
+    .save-pill {
+      font-size: 0.58rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: var(--radius-pill);
+      background: rgba(21, 128, 61, 0.14);
+      color: #15803D;
+    }
+
+    .price-strike {
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-decoration: line-through;
+      margin-left: 6px;
+    }
+
+    .savings-line {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #15803D;
+      margin-top: -6px;
+    }
+
+    /* Demo Checkout Modal */
+    .checkout-summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .checkout-summary-table th,
+    .checkout-summary-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .checkout-summary-table th:last-child,
+    .checkout-summary-table td:last-child {
+      text-align: right;
+    }
+
+    .checkout-summary-table thead th {
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-text);
+    }
+
+    .checkout-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .checkout-field label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .checkout-input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .checkout-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+
+    .city-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .city-chip {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      transition: all 0.18s ease;
+    }
+
+    .city-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .order-id-banner {
+      padding: 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, #FFFFFF), rgba(212, 166, 74, 0.12));
+      border: 1.5px solid var(--gold);
+      text-align: center;
+    }
+
+    .order-id-code {
+      font-family: monospace;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--accent-text);
+      margin-top: 4px;
+    }
+
+    .recent-orders-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    .recent-order-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .recent-order-row:last-child {
+      border-bottom: none;
+    }
+
+    .checkout-error {
+      font-size: 0.76rem;
+      color: #C62828;
+      font-weight: 700;
+      min-height: 16px;
+    }
+
+    .cart-pack-badge {
+      display: inline-block;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(212, 166, 74, 0.22);
+      color: #5C3D08;
+      margin-left: 4px;
+    }
+
+    @media (max-width: 600px) {
+      .hotspot-tooltip {
+        min-width: 175px;
+        font-size: 0.71rem;
+      }
+      .hotspot-pin {
+        width: 24px;
+        height: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       1. TOP HEADER & PRODUCT NAVIGATOR
+       ======================================================================== -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <a href="#top" class="brand-link" aria-label="Campa Home">
+        <span class="brand-wordmark">CAMPA</span>
+        <span class="heritage-badge">50+ Years</span>
+      </a>
+
+      <nav class="product-nav" id="product-nav" aria-label="Campa product lineup">
+        <!-- Populated by JS -->
+      </nav>
+
+      <button type="button" class="cart-btn" id="open-cart-btn" aria-label="Open shopping cart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span class="cart-btn-text">Cart</span>
+        <span class="cart-count" id="cart-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ======================================================================
+         2. INTERACTIVE 3D SHOWCASE SECTION
+         ====================================================================== -->
+    <section class="showcase-section" aria-label="Interactive 3D Product Showcase">
+      <div class="stage-top-bar">
+        <div class="flavor-heading-group">
+          <div class="flavor-eyebrow">
+            <span class="dot-live"></span>
+            <span id="flavor-category">ICONIC SPARKLING BEVERAGE</span>
+          </div>
+          <h1 class="flavor-title" id="flavor-title">Campa Cola</h1>
+          <p class="flavor-tagline" id="flavor-tagline">Naye India ka Apna Thanda</p>
+        </div>
+
+        <div class="size-selector-wrap">
+          <span class="size-selector-label">Select Bottle Size</span>
+          <div class="size-strip" id="size-strip" role="radiogroup" aria-label="Bottle size selector">
+            <!-- Populated by JS -->
+          </div>
+          <div class="size-lock-note" id="size-lock-note" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="stage-container" id="stage-container">
+        <!-- Smooth fade-in loader while Three.js initializes -->
+        <div class="stage-loader" id="stage-loader" aria-live="polite">
+          <div class="loader-ring" aria-hidden="true"></div>
+          <span class="loader-text">Chilling your 3D bottle…</span>
+        </div>
+
+        <!-- Soft flavor-reactive radial halo glow behind bottle -->
+        <div class="stage-halo" id="stage-halo" aria-hidden="true"></div>
+
+        <!-- Giant subtle watermark -->
+        <div class="stage-watermark" aria-hidden="true">
+          <span id="stage-watermark-text">CAMPA</span>
+        </div>
+
+        <!-- 3D WebGL viewport -->
+        <div id="bottle-canvas-wrap" aria-label="Interactive 3D Campa bottle. Drag to rotate, click the cap to open."></div>
+
+        <!-- Interactive 3D-projected Hotspot Pins -->
+        <div class="hotspots-layer" id="hotspots-layer" aria-label="Bottle inspection hotspots">
+          <div class="hotspot" id="hotspot-cap" data-hotspot="cap">
+            <button type="button" class="hotspot-pin" aria-label="Inspect bottle cap" aria-expanded="false">1</button>
+            <div class="hotspot-tooltip" role="tooltip">
+              <strong>Seal &amp; Fizz Cap</strong>
+              <span>High-Fizz Carbonation — Click to Unscrew</span><br />
+              <button type="button" class="hotspot-action" id="hotspot-pop-btn">Pop Cap ↗</button>
+            </div>
+          </div>
+
+          <div class="hotspot" id="hotspot-label" data-hotspot="label">
+            <button type="button" class="hotspot-pin" aria-label="Open Nutrition and Label Info">2</button>
+            <div class="hotspot-tooltip" role="tooltip">
+              <strong>Label &amp; Nutrition</strong>
+              <span>Tap pin to inspect ingredients &amp; facts</span>
+            </div>
+          </div>
+
+          <div class="hotspot" id="hotspot-base" data-hotspot="base">
+            <button type="button" class="hotspot-pin" aria-label="Inspect PET base and pack size" aria-expanded="false">3</button>
+            <div class="hotspot-tooltip" role="tooltip">
+              <strong>Eco PET Base</strong>
+              <span id="hotspot-base-text">100% Recyclable PET • Pack Size: 500 ml</span>
+            </div>
+          </div>
+        </div>
+        <div class="webgl-fallback" id="webgl-fallback">
+          <div>
+            <h3>3D Viewport Unavailable</h3>
+            <p>Your browser or device blocked WebGL. You can still explore all Campa flavors, nutrition facts, pricing, and cart features.</p>
+          </div>
+        </div>
+
+        <!-- Prev / Next Product Arrows -->
+        <button type="button" class="cycle-arrow prev" id="prev-flavor-btn" aria-label="Previous Campa product">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <button type="button" class="cycle-arrow next" id="next-flavor-btn" aria-label="Next Campa product">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
+        <!-- Quick top-right stage meta & fizz sound toggle -->
+        <div class="quick-meta-pill">
+          <span id="quick-spec-text"><strong>500 ml</strong> PET • Chilled</span>
+          <button type="button" class="sound-toggle" id="sound-toggle-btn" title="Toggle fizz sound effect" aria-label="Toggle fizz sound effect">
+            <svg id="sound-icon-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="sound-icon-off" style="display:none" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Stage Progress Indicator -->
+        <div class="stage-progress" id="stage-progress" aria-hidden="true"></div>
+
+        <!-- Center-bottom Open Cap / Fizz Burst Control -->
+        <div class="stage-bottom-center">
+          <button type="button" class="cap-toggle-btn" id="cap-toggle-btn" aria-pressed="false">
+            <span class="cap-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 10h12v4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-4Z"></path>
+                <path d="M9 6V3"></path>
+                <path d="M15 6V3"></path>
+                <path d="M12 5V2"></path>
+                <path d="M8 20h8"></path>
+              </svg>
+            </span>
+            <span id="cap-toggle-text">Open Cap</span>
+          </button>
+          <span class="stage-hint">Drag 360° to spin • Click cap to pop fizz</span>
+        </div>
+
+        <!-- Floating Tags container (floats inside stage on desktop, becomes 2-col grid below on mobile) -->
+        <div class="mobile-tags-grid" id="stage-floating-tags">
+          <!-- Floating Label Tag -->
+          <div class="floating-tag label-tag-card">
+            <span class="tag-kicker">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                <line x1="7" y1="7" x2="7.01" y2="7"></line>
+              </svg>
+              Label &amp; Nutrition
+            </span>
+            <div class="flavor-highlights-mini" id="label-mini-chips">
+              <!-- Populated by JS -->
+            </div>
+            <p class="label-tag-summary" id="label-tag-summary">
+              Ingredients, FSSAI details, helpline &amp; nutrition scaled dynamically for your selected bottle.
+            </p>
+            <button type="button" class="label-tag-btn" id="open-label-modal-btn">
+              <span>Inspect Label Tag</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Floating Price Tag Badge -->
+          <div class="floating-tag price-tag-card">
+            <div class="pack-toggle" role="group" aria-label="Select purchase option">
+              <button type="button" class="pack-btn active" id="pack-single-btn" data-pack="single">Single Bottle</button>
+              <button type="button" class="pack-btn" id="pack-case-btn" data-pack="case24">
+                Case of 24
+                <span class="save-pill">−15%</span>
+              </button>
+            </div>
+            <div class="price-row">
+              <div class="price-mrp-wrap">
+                <span class="price-mrp-label" id="price-mrp-label">Live MRP</span>
+                <div class="price-value" id="price-badge-value">₹20<span>• 500 ml</span></div>
+              </div>
+              <div class="qty-control" aria-label="Quantity selector">
+                <button type="button" class="qty-btn" id="qty-minus-btn" aria-label="Decrease quantity">−</button>
+                <span class="qty-val" id="qty-val">1</span>
+                <button type="button" class="qty-btn" id="qty-plus-btn" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+            <div class="savings-line" id="price-savings-line" hidden></div>
+            <div class="price-actions">
+              <button type="button" class="btn-secondary" id="add-to-cart-btn">Add to Cart</button>
+              <button type="button" class="btn-primary" id="buy-now-btn">Buy Now</button>
+            </div>
+            <span class="price-tax-note">Inclusive of all taxes • Pan-India value pricing</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. HERITAGE & INFORMATION SECTION
+         ====================================================================== -->
+    <section class="info-section" id="heritage" aria-label="Campa Heritage and Product Lineup">
+      <!-- 50+ Years Legacy Timeline -->
+      <div>
+        <div class="section-head">
+          <span class="section-eyebrow">Heritage Timeline</span>
+          <h2 class="section-title">A 50+ Years Legacy</h2>
+          <p class="section-sub">
+            From India's nostalgic homegrown cola icon of the 1970s to a bold nationwide beverage powerhouse built for a new generation.
+          </p>
+        </div>
+
+        <div class="timeline-grid" style="margin-top:24px;">
+          <article class="timeline-card">
+            <div class="timeline-year">1970s (1977)</div>
+            <h3 class="timeline-heading">Born as India's Own Thanda</h3>
+            <p class="timeline-text">
+              Launched in 1977 as India's iconic homegrown soft drink, Campa quickly became a household staple celebrated for its unmistakable fizz, bold taste, and nostalgic connection across generations.
+            </p>
+          </article>
+
+          <article class="timeline-card">
+            <div class="timeline-year">2022–2023</div>
+            <h3 class="timeline-heading">Reliance Revival &amp; Relaunch</h3>
+            <p class="timeline-text">
+              Acquired by Reliance Consumer Products Ltd. for ₹22 crore in 2022 and relaunched nationwide across India in 2023 — bringing back Campa Cola, Orange, and Lemon with disruptive value pricing.
+            </p>
+          </article>
+
+          <article class="timeline-card">
+            <div class="timeline-year">2023–2026</div>
+            <h3 class="timeline-heading">Electrolytes, Energy &amp; Prebiotic POP</h3>
+            <p class="timeline-text">
+              Expanded into high-growth beverage segments with Campa Cricket (electrolytes), Campa Power-Up energy boost, and the new ₹20 prebiotic Campa POP range — Jeera Twist and Lemony Twist.
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <!-- Full Product Details Grid -->
+      <div id="lineup">
+        <div class="section-head">
+          <span class="section-eyebrow">Complete Portfolio</span>
+          <h2 class="section-title">Seven Bold Flavors. One Icon.</h2>
+          <p class="section-sub">
+            Click any product card below to load its interactive 3D bottle, custom label texture, nutrition facts, and fizz animation above.
+          </p>
+        </div>
+
+        <div class="products-grid" id="products-grid" style="margin-top:24px;">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Value Pricing & Retail Availability -->
+      <div class="details-split">
+        <div class="info-panel">
+          <h3>
+            <span style="color:var(--gold-dark);">₹</span>
+            Value Pricing Overview
+          </h3>
+          <table class="pricing-table">
+            <thead>
+              <tr>
+                <th>Pack Size</th>
+                <th>Classic &amp; Sports Range</th>
+                <th>Campa POP (Prebiotic)</th>
+                <th>Ideal Occasion</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>200 ml</strong></td>
+                <td>₹10</td>
+                <td>₹20 <span style="color:var(--accent-text);font-size:0.72rem;font-weight:700;">(Exclusive)</span></td>
+                <td>On-the-go single serve</td>
+              </tr>
+              <tr>
+                <td><strong>500 ml</strong></td>
+                <td>₹20</td>
+                <td>—</td>
+                <td>Daily refreshment</td>
+              </tr>
+              <tr>
+                <td><strong>600 ml</strong></td>
+                <td>₹30</td>
+                <td>—</td>
+                <td>Extra chill companion</td>
+              </tr>
+              <tr>
+                <td><strong>1 L</strong></td>
+                <td>₹40</td>
+                <td>—</td>
+                <td>Small table &amp; meal share</td>
+              </tr>
+              <tr>
+                <td><strong>2 L</strong></td>
+                <td>₹80</td>
+                <td>—</td>
+                <td>Family gatherings &amp; parties</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="info-panel">
+          <h3>
+            <span style="color:var(--gold-dark);">●</span>
+            Retail Availability
+          </h3>
+          <div class="retail-list">
+            <div class="retail-item">
+              <div class="retail-icon" aria-hidden="true">🏪</div>
+              <div>
+                <strong>General Trade (Kirana Stores)</strong>
+                <span>Chilled coolers and shelf packs across neighborhood grocers, eateries, and transit hubs nationwide.</span>
+              </div>
+            </div>
+            <div class="retail-item">
+              <div class="retail-icon" aria-hidden="true">🛒</div>
+              <div>
+                <strong>Modern Trade</strong>
+                <span>Available in supermarkets, hypermarkets, and convenience chains across metros and Tier 2/3 cities.</span>
+              </div>
+            </div>
+            <div class="retail-item">
+              <div class="retail-icon" aria-hidden="true">📱</div>
+              <div>
+                <strong>Reliance Retail &amp; JioMart</strong>
+                <span>Multi-packs, party combos, and doorstep delivery via Reliance Smart Bazaar, Reliance Fresh &amp; JioMart.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       4. FOOTER
+       ======================================================================== -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="brand-wordmark" style="font-size:2rem;">CAMPA</span>
+            <span class="heritage-badge">Since 1977</span>
+          </div>
+          <div class="footer-tagline">THE GREAT INDIAN TASTE</div>
+          <p class="footer-copy">
+            © 2026 Campa Beverages (Fan-made 3D portfolio showcase).<br />
+            All trademarks, brand names, and taglines belong to their respective owners (Reliance Consumer Products Ltd.).
+          </p>
+        </div>
+
+        <nav class="footer-links" aria-label="Legal and contact links">
+          <button type="button" class="footer-link-btn" data-legal="privacy">Privacy Policy</button>
+          <button type="button" class="footer-link-btn" data-legal="terms">Terms &amp; Conditions</button>
+          <button type="button" class="footer-link-btn" data-legal="caution">Caution Notice</button>
+          <button type="button" class="footer-link-btn" data-legal="contact">Distributorship / Contact Info</button>
+        </nav>
+      </div>
+
+      <div class="hashtag-row" aria-label="Brand hashtags">
+        <span class="hashtag-chip">#TheGreatIndianTaste</span>
+        <span class="hashtag-chip">#NayeIndiaKaApnaThanda</span>
+        <span class="hashtag-chip">#FizzBhiGoodnessBhi</span>
+        <span class="hashtag-chip">#Campa50Years</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       5. SLIDE-OUT CART DRAWER
+       ======================================================================== -->
+  <div class="drawer-backdrop" id="cart-backdrop"></div>
+  <aside class="cart-drawer" id="cart-drawer" aria-label="Shopping Cart" aria-hidden="true">
+    <div class="drawer-header">
+      <h2>Your Campa Cart</h2>
+      <button type="button" class="close-icon-btn" id="close-cart-btn" aria-label="Close cart">&times;</button>
+    </div>
+    <div class="drawer-body" id="cart-items-container">
+      <!-- Populated by JS -->
+    </div>
+    <div class="drawer-footer">
+      <div class="summary-row">
+        <span>Total Items</span>
+        <strong id="cart-total-qty">0</strong>
+      </div>
+      <div class="summary-row">
+        <span>Delivery</span>
+        <span style="color:#15803D;font-weight:800;">FREE (Demo)</span>
+      </div>
+      <div class="summary-row total">
+        <span>Grand Total</span>
+        <span id="cart-total-price">₹0</span>
+      </div>
+      <button type="button" class="checkout-btn" id="checkout-btn" disabled>Place Demo Order</button>
+    </div>
+  </aside>
+
+  <!-- ========================================================================
+       6. MODALS (LABEL/NUTRITION & LEGAL/INFO)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title">Modal Title</h2>
+          <div class="modal-subtitle" id="modal-subtitle"></div>
+        </div>
+        <button type="button" class="close-icon-btn" id="close-modal-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       APPLICATION SCRIPT (ES6+ MODULE + THREE.JS v0.160.0)
+       ======================================================================== -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    /* ========================================================================
+       1. PRODUCT DATA & CONFIGURATION
+       ======================================================================== */
+    const STANDARD_SIZES = [
+      { id: '200ml', ml: 200, label: '200 ml', price: 10, sx: 0.72, sy: 0.68 },
+      { id: '500ml', ml: 500, label: '500 ml', price: 20, sx: 0.86, sy: 0.88 },
+      { id: '600ml', ml: 600, label: '600 ml', price: 30, sx: 0.90, sy: 0.95 },
+      { id: '1l',    ml: 1000, label: '1 L',   price: 40, sx: 1.00, sy: 1.03 },
+      { id: '2l',    ml: 2000, label: '2 L',   price: 80, sx: 1.12, sy: 1.11 }
+    ];
+
+    const POP_SIZES = [
+      { id: '200ml', ml: 200, label: '200 ml', price: 20, sx: 0.74, sy: 0.72 }
+    ];
+
+    const PRODUCTS = [
+      {
+        id: 'cola',
+        name: 'Campa Cola',
+        shortLabel: 'Cola',
+        labelFlavor: 'COLA',
+        tagline: 'Naye India ka Apna Thanda',
+        category: 'Classic Carbonated Soft Drink',
+        badge: 'Original Icon',
+        lockedTo200: false,
+        description: 'India’s iconic caramel-spiced sparkling cola delivering crisp fizz, nostalgic depth, and refreshing chill at unbeatable value.',
+        highlights: ['Classic Cola Fizz', 'Chilled Refreshment', '5 Pack Sizes'],
+        theme: {
+          bg: '#F7F5FC',
+          accent: '#5E2CA5',
+          accentText: '#4B2188',
+          secondary: '#E8483C',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#FFFFFF',
+          halo1: 'rgba(94, 44, 165, 0.28)',
+          halo2: 'rgba(232, 72, 60, 0.18)',
+          liquidColor: 0x3b120c,
+          liquidEmissive: 0x240905,
+          liquidOpacity: 0.93,
+          capColor: 0x5e2ca5,
+          labelPrimary: '#5E2CA5',
+          labelSecondary: '#3A176D',
+          labelAccent: '#E8483C',
+          labelPillText: '#FFFFFF',
+          labelGold: '#D4A64A',
+          fizzTint: '#FFD9C2',
+          mistTint: '#E6D5FA',
+          swatchGrad: 'linear-gradient(135deg, #5E2CA5, #E8483C)',
+          motif: 'waves'
+        },
+        ingredients: 'Carbonated Water, Sugar, Acidity Regulator (INS 338), Colour (INS 150d), Preservative (INS 211), Caffeine, Natural & Nature-Identical Flavouring Substances.',
+        nutritionPer100ml: {
+          energy: 44,
+          carbs: 11.0,
+          totalSugars: 10.8,
+          addedSugars: 10.8,
+          protein: 0.0,
+          totalFat: 0.0,
+          sodium: 11,
+          extraLabel: null,
+          extraValue: 0,
+          extraUnit: ''
+        },
+        disclaimer: 'Contains Caffeine. Not recommended for children, pregnant or lactating women.'
+      },
+      {
+        id: 'orange',
+        name: 'Campa Orange',
+        shortLabel: 'Orange',
+        labelFlavor: 'ORANGE',
+        tagline: 'Burst of flavour & fun',
+        category: 'Sparkling Citrus Beverage',
+        badge: 'Tangy Favorite',
+        lockedTo200: false,
+        description: 'Juicy Nagpur-inspired orange punch bursting with lively carbonation and bright sunny citrus sweetness.',
+        highlights: ['Zesty Orange Punch', 'High Fizz', 'Zero Caffeine'],
+        theme: {
+          bg: '#FFF8F1',
+          accent: '#E65C00',
+          accentText: '#A84200',
+          secondary: '#FF9F1C',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#1C162B',
+          halo1: 'rgba(230, 92, 0, 0.26)',
+          halo2: 'rgba(255, 159, 28, 0.22)',
+          liquidColor: 0xff7700,
+          liquidEmissive: 0x6e2c00,
+          liquidOpacity: 0.90,
+          capColor: 0xe65c00,
+          labelPrimary: '#E65C00',
+          labelSecondary: '#B34300',
+          labelAccent: '#FF9F1C',
+          labelPillText: '#1C162B',
+          labelGold: '#D4A64A',
+          fizzTint: '#FFE3B3',
+          mistTint: '#FFD2A6',
+          swatchGrad: 'linear-gradient(135deg, #FF9F1C, #E65C00)',
+          motif: 'citrus'
+        },
+        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Stabilisers (INS 414, INS 445), Preservative (INS 211), Antioxidant (INS 300), Colours (INS 110, INS 102), Added Flavours (Natural & Nature-Identical Flavouring Substances).',
+        nutritionPer100ml: {
+          energy: 48,
+          carbs: 12.0,
+          totalSugars: 11.7,
+          addedSugars: 11.7,
+          protein: 0.0,
+          totalFat: 0.0,
+          sodium: 14,
+          extraLabel: 'Vitamin C (Antioxidant)',
+          extraValue: 2.0,
+          extraUnit: 'mg'
+        },
+        disclaimer: 'Serve chilled for the brightest citrus burst.'
+      },
+      {
+        id: 'lemon',
+        name: 'Campa Lemon',
+        shortLabel: 'Lemon',
+        labelFlavor: 'LEMON',
+        tagline: 'Crisp & zingy thirst quencher',
+        category: 'Clear Sparkle Lemon-Lime',
+        badge: 'Zingy Crisp',
+        lockedTo200: false,
+        description: 'Crystal-clear, sharp lemon-lime refreshment engineered to cut through Indian summer heat with an electric tangy finish.',
+        highlights: ['Crystal Clear', 'Sharp Lemon Zing', 'Instant Cool'],
+        theme: {
+          bg: '#F5FBF0',
+          accent: '#2E7D32',
+          accentText: '#216125',
+          secondary: '#C0CA33',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#1C162B',
+          halo1: 'rgba(46, 125, 50, 0.22)',
+          halo2: 'rgba(192, 202, 51, 0.26)',
+          liquidColor: 0xd8f396,
+          liquidEmissive: 0x3b6114,
+          liquidOpacity: 0.78,
+          capColor: 0x2e7d32,
+          labelPrimary: '#2E7D32',
+          labelSecondary: '#1B5E20',
+          labelAccent: '#C0CA33',
+          labelPillText: '#1C162B',
+          labelGold: '#D4A64A',
+          fizzTint: '#EEFFCC',
+          mistTint: '#CFEAB4',
+          swatchGrad: 'linear-gradient(135deg, #C0CA33, #2E7D32)',
+          motif: 'spark'
+        },
+        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Preservative (INS 211), Natural & Nature-Identical Lemon-Lime Flavouring Substances.',
+        nutritionPer100ml: {
+          energy: 42,
+          carbs: 10.5,
+          totalSugars: 10.3,
+          addedSugars: 10.3,
+          protein: 0.0,
+          totalFat: 0.0,
+          sodium: 16,
+          extraLabel: null,
+          extraValue: 0,
+          extraUnit: ''
+        },
+        disclaimer: 'Zero caffeine. Best enjoyed ice-cold straight from the bottle.'
+      },
+      {
+        id: 'powerup',
+        name: 'Campa Power-Up',
+        shortLabel: 'Power-Up',
+        labelFlavor: 'POWER-UP',
+        tagline: 'Ab Power Apne Hath Mein',
+        category: 'Carbonated Energy Boost',
+        badge: 'High Voltage',
+        lockedTo200: false,
+        description: 'Bold, high-energy sparkling drink charged with taurine, B-vitamins, and caffeine to power your hustle day and night.',
+        highlights: ['B-Vitamins + Taurine', 'Bold Berry-Citrus', 'Energy Charge'],
+        theme: {
+          bg: '#F4F5F8',
+          accent: '#1A1A2E',
+          accentText: '#1A1A2E',
+          secondary: '#D90429',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#FFFFFF',
+          halo1: 'rgba(26, 26, 46, 0.22)',
+          halo2: 'rgba(217, 4, 41, 0.20)',
+          liquidColor: 0x1f080a,
+          liquidEmissive: 0x3b050b,
+          liquidOpacity: 0.94,
+          capColor: 0xd90429,
+          labelPrimary: '#1A1A2E',
+          labelSecondary: '#0E0E1A',
+          labelAccent: '#D90429',
+          labelPillText: '#FFFFFF',
+          labelGold: '#D4A64A',
+          fizzTint: '#FFCCD5',
+          mistTint: '#F2B6C1',
+          swatchGrad: 'linear-gradient(135deg, #D90429, #1A1A2E)',
+          motif: 'bolts'
+        },
+        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Taurine (400 mg/100ml), Caffeine (30 mg/100ml), Inositol, Vitamins (B3, B5, B6, B12), Preservative (INS 211), Colour (INS 150d, INS 122), Added Flavour.',
+        nutritionPer100ml: {
+          energy: 46,
+          carbs: 11.4,
+          totalSugars: 11.0,
+          addedSugars: 11.0,
+          protein: 0.0,
+          totalFat: 0.0,
+          sodium: 38,
+          extraLabel: 'Taurine',
+          extraValue: 400,
+          extraUnit: 'mg'
+        },
+        disclaimer: 'High Caffeine (30 mg/100ml). Consume not more than 500 ml per day. Not recommended for children, pregnant or lactating women, or persons sensitive to caffeine.'
+      },
+      {
+        id: 'cricket',
+        name: 'Campa Cricket',
+        shortLabel: 'Cricket',
+        labelFlavor: 'CRICKET',
+        tagline: 'Powered with electrolytes',
+        category: 'Electrolyte Hydration Drink',
+        badge: 'Electrolytes',
+        lockedTo200: false,
+        description: 'Built for India’s favorite sport and sunny afternoons — crisp citrus fizz fortified with essential electrolytes to replenish fast.',
+        highlights: ['Sodium & Potassium', 'Crisp Hydration', 'Match-Ready'],
+        theme: {
+          bg: '#F0F8FF',
+          accent: '#0052CC',
+          accentText: '#0043A8',
+          secondary: '#00B4D8',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#062038',
+          halo1: 'rgba(0, 82, 204, 0.24)',
+          halo2: 'rgba(0, 180, 216, 0.22)',
+          liquidColor: 0x00a8e8,
+          liquidEmissive: 0x004e89,
+          liquidOpacity: 0.84,
+          capColor: 0x0052cc,
+          labelPrimary: '#0052CC',
+          labelSecondary: '#003580',
+          labelAccent: '#00B4D8',
+          labelPillText: '#041A2E',
+          labelGold: '#D4A64A',
+          fizzTint: '#CAF0F8',
+          mistTint: '#A9E2F3',
+          swatchGrad: 'linear-gradient(135deg, #00B4D8, #0052CC)',
+          motif: 'cricket'
+        },
+        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Electrolytes (Sodium Chloride, Potassium Chloride, Magnesium Sulphate), Preservative (INS 211), Natural Citrus Flavouring Substances.',
+        nutritionPer100ml: {
+          energy: 36,
+          carbs: 9.0,
+          totalSugars: 8.6,
+          addedSugars: 8.6,
+          protein: 0.0,
+          totalFat: 0.0,
+          sodium: 48,
+          extraLabel: 'Potassium (Electrolyte)',
+          extraValue: 22,
+          extraUnit: 'mg'
+        },
+        disclaimer: 'Formulated with balanced electrolytes for everyday active refreshment.'
+      },
+      {
+        id: 'pop-jeera',
+        name: 'Campa POP Jeera Twist',
+        shortLabel: 'POP Jeera',
+        labelFlavor: 'JEERA TWIST',
+        tagline: 'Fizz Bhi. Goodness Bhi. — Prebiotic',
+        category: 'Prebiotic Masala Soda • 200 ml',
+        badge: 'Prebiotic ₹20',
+        lockedTo200: true,
+        description: 'Roasted Indian jeera, black salt tang, and lively fizz — upgraded with prebiotic dietary fiber in a handy ₹20 pocket bottle.',
+        highlights: ['Prebiotic Fiber', 'Roasted Jeera Spice', 'Locked 200 ml ₹20'],
+        theme: {
+          bg: '#FDFBF2',
+          accent: '#6D4C41',
+          accentText: '#553A31',
+          secondary: '#D4A64A',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#1C162B',
+          halo1: 'rgba(109, 76, 65, 0.22)',
+          halo2: 'rgba(212, 166, 74, 0.26)',
+          liquidColor: 0x8d5b2b,
+          liquidEmissive: 0x3f240d,
+          liquidOpacity: 0.90,
+          capColor: 0x6d4c41,
+          labelPrimary: '#6D4C41',
+          labelSecondary: '#4A3128',
+          labelAccent: '#D4A64A',
+          labelPillText: '#1C162B',
+          labelGold: '#D4A64A',
+          fizzTint: '#F3E5AB',
+          mistTint: '#E6CFA0',
+          swatchGrad: 'linear-gradient(135deg, #D4A64A, #6D4C41)',
+          motif: 'pop'
+        },
+        ingredients: 'Carbonated Water, Sugar, Prebiotic Dietary Fibre (Fructo-Oligosaccharides / Inulin), Cumin (Jeera) Extract, Black Salt, Spices & Condiments, Acidity Regulator (INS 330), Colour (INS 150d), Preservative (INS 211), Natural Flavouring Substances.',
+        nutritionPer100ml: {
+          energy: 28,
+          carbs: 7.4,
+          totalSugars: 6.2,
+          addedSugars: 6.0,
+          protein: 0.0,
+          totalFat: 0.0,
+          sodium: 72,
+          extraLabel: 'Prebiotic Dietary Fiber',
+          extraValue: 2.0,
+          extraUnit: 'g'
+        },
+        disclaimer: 'Campa POP range is exclusively offered in a 200 ml ₹20 pack. Contains prebiotic fiber supporting gut goodness.'
+      },
+      {
+        id: 'pop-lemony',
+        name: 'Campa POP Lemony Twist',
+        shortLabel: 'POP Lemony',
+        labelFlavor: 'LEMONY TWIST',
+        tagline: 'Fizz Bhi. Goodness Bhi. — Prebiotic',
+        category: 'Prebiotic Citrus Soda • 200 ml',
+        badge: 'Prebiotic ₹20',
+        lockedTo200: true,
+        description: 'Bright lemony sparkle with a playful Indian citrus twist — powered by prebiotic fiber for lighter, feel-good fizziness.',
+        highlights: ['Prebiotic Fiber', 'Lemony Zing', 'Locked 200 ml ₹20'],
+        theme: {
+          bg: '#F8FBEF',
+          accent: '#558B2F',
+          accentText: '#3E6920',
+          secondary: '#FDD835',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#1C162B',
+          halo1: 'rgba(85, 139, 47, 0.22)',
+          halo2: 'rgba(253, 216, 53, 0.28)',
+          liquidColor: 0xe6ee9c,
+          liquidEmissive: 0x4b6318,
+          liquidOpacity: 0.82,
+          capColor: 0x558b2f,
+          labelPrimary: '#558B2F',
+          labelSecondary: '#33691E',
+          labelAccent: '#FDD835',
+          labelPillText: '#1C162B',
+          labelGold: '#D4A64A',
+          fizzTint: '#FFF9C4',
+          mistTint: '#E5EEB5',
+          swatchGrad: 'linear-gradient(135deg, #FDD835, #558B2F)',
+          motif: 'pop-lemon'
+        },
+        ingredients: 'Carbonated Water, Sugar, Prebiotic Dietary Fibre (Fructo-Oligosaccharides / Inulin), Lemon Juice Concentrate (equivalent), Acidity Regulators (INS 330, INS 331), Preservative (INS 211), Natural Lemon Flavouring Substances.',
+        nutritionPer100ml: {
+          energy: 26,
+          carbs: 6.9,
+          totalSugars: 5.8,
+          addedSugars: 5.6,
+          protein: 0.0,
+          totalFat: 0.0,
+          sodium: 24,
+          extraLabel: 'Prebiotic Dietary Fiber',
+          extraValue: 2.0,
+          extraUnit: 'g'
+        },
+        disclaimer: 'Campa POP range is exclusively offered in a 200 ml ₹20 pack. Contains prebiotic fiber supporting gut goodness.'
+      }
+    ];
+
+    const LEGAL_CONTENT = {
+      privacy: {
+        title: 'Privacy Policy',
+        subtitle: 'Portfolio Demo & Data Handling Notice',
+        html: `
+          <p>This interactive 3D showcase is a fan-made portfolio project created to celebrate Campa Beverages’ 50+ year legacy. No personal data is transmitted to external servers.</p>
+          <h4>Local Storage Usage</h4>
+          <ul class="legal-list">
+            <li>Your cart items and quantities are stored locally inside your browser using <code>localStorage</code> solely to preserve your session.</li>
+            <li>No cookies, trackers, analytics beacons, or payment credentials are collected or processed.</li>
+          </ul>
+          <h4>Third-Party Resources</h4>
+          <p>This site loads Three.js (v0.160.0) from unpkg CDN and display typography from Google Fonts. Standard browser requests to those CDNs are governed by their respective privacy policies.</p>
+        `
+      },
+      terms: {
+        title: 'Terms & Conditions',
+        subtitle: 'Usage Terms & Showcase Disclaimer',
+        html: `
+          <p>By browsing this 3D showcase, you acknowledge that this website is a non-commercial educational and portfolio demonstration.</p>
+          <h4>Orders & Pricing</h4>
+          <ul class="legal-list">
+            <li>All prices shown (e.g., 200 ml ₹10, 500 ml ₹20, 600 ml ₹30, 1 L ₹40, 2 L ₹80; Campa POP 200 ml ₹20) reflect illustrative Indian market MRPs.</li>
+            <li>The shopping cart and “Place Demo Order” button simulate a storefront experience only — no real order, payment, or shipment occurs.</li>
+          </ul>
+          <h4>Intellectual Property</h4>
+          <p>The “CAMPA” trademark, heritage slogans, and product names are owned by Reliance Consumer Products Ltd. / respective rights holders.</p>
+        `
+      },
+      caution: {
+        title: 'Caution Notice',
+        subtitle: 'Consumer Awareness & Authorized Channels',
+        html: `
+          <p>Always purchase sealed Campa beverages from authorized retailers, supermarkets, kirana stores, or verified Reliance Retail / JioMart channels.</p>
+          <h4>Important Consumer Safety Notes</h4>
+          <ul class="legal-list">
+            <li>Do not accept bottles with broken tamper-evident neck rings, leaking caps, or illegible batch/expiry printing.</li>
+            <li>Store in a cool, dry place away from direct sunlight. Carbonated beverages are pressurized — open carefully away from your face.</li>
+            <li>Campa Cola and Campa Power-Up contain caffeine; check on-pack advisory notices before consumption.</li>
+          </ul>
+          <h4>Fraud Alert</h4>
+          <p>Beware of unauthorized websites or individuals demanding advance payments for fake Campa dealerships or distributorships. Verify all inquiries via the official customer helpline: <strong>022-6964-7321</strong>.</p>
+        `
+      },
+      contact: {
+        title: 'Distributorship & Contact Info',
+        subtitle: 'Reliance Consumer Products Ltd. (Reference)',
+        html: `
+          <div class="fssai-card">
+            <div>
+              <strong>Marketed By</strong>
+              Reliance Consumer Products Ltd.<br />Mumbai, Maharashtra, India
+            </div>
+            <div>
+              <strong>Customer Care Helpline</strong>
+              <span style="color:var(--accent-text);font-weight:800;font-size:0.98rem;">022-6964-7321</span><br />
+              Mon–Sat, 9:00 AM – 6:00 PM IST
+            </div>
+            <div>
+              <strong>General Trade / Retail</strong>
+              Kirana Stores, Modern Trade,<br />Reliance Smart &amp; JioMart
+            </div>
+            <div>
+              <strong>Portfolio Note</strong>
+              Fan-made interactive 3D showcase.<br />For official inquiries, use the helpline above.
+            </div>
+          </div>
+          <h4>Distributorship Guidance</h4>
+          <p>Prospective trade partners and distributors should contact official Reliance Consumer Products regional offices or call the helpline number <strong>022-6964-7321</strong> directly to verify legitimate onboarding procedures.</p>
+        `
+      }
+    };
+
+    /* ========================================================================
+       2. APPLICATION STATE & LOCALSTORAGE CART
+       ======================================================================== */
+    const CART_STORAGE_KEY = 'campa_3d_cart_v1';
+    const ORDERS_STORAGE_KEY = 'campa_3d_orders_v1';
+    const CASE_QTY = 24;
+    const CASE_DISCOUNT = 0.15;
+
+    const state = {
+      productIndex: 0,
+      sizeId: '500ml',
+      packType: 'single', // 'single' | 'case24'
+      qty: 1,
+      isCapOpen: false,
+      soundEnabled: true,
+      activeHotspot: null,
+      cart: loadCart(),
+      orders: loadOrders()
+    };
+
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(state.orders.slice(0, 8)));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function getPackPricing(size, packType = state.packType) {
+      if (packType === 'case24') {
+        const full = size.price * CASE_QTY;
+        const discounted = Math.round(full * (1 - CASE_DISCOUNT));
+        return { unitPrice: discounted, fullPrice: full, savings: full - discounted, label: 'Case of 24' };
+      }
+      return { unitPrice: size.price, fullPrice: size.price, savings: 0, label: 'Single Bottle' };
+    }
+
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(CART_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCart() {
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state.cart));
+      } catch {
+        // Ignore storage quota errors in restricted browsing modes
+      }
+    }
+
+    function getActiveProduct() {
+      return PRODUCTS[state.productIndex];
+    }
+
+    function getAvailableSizes(product = getActiveProduct()) {
+      return product.lockedTo200 ? POP_SIZES : STANDARD_SIZES;
+    }
+
+    function getActiveSize() {
+      const product = getActiveProduct();
+      if (product.lockedTo200) return POP_SIZES[0];
+      return STANDARD_SIZES.find((s) => s.id === state.sizeId) || STANDARD_SIZES[1];
+    }
+
+    /* ========================================================================
+       3. DOM REFERENCES
+       ======================================================================== */
+    const el = {
+      productNav: document.getElementById('product-nav'),
+      flavorCategory: document.getElementById('flavor-category'),
+      flavorTitle: document.getElementById('flavor-title'),
+      flavorTagline: document.getElementById('flavor-tagline'),
+      watermarkText: document.getElementById('stage-watermark-text'),
+      sizeStrip: document.getElementById('size-strip'),
+      sizeLockNote: document.getElementById('size-lock-note'),
+      quickSpecText: document.getElementById('quick-spec-text'),
+      stageProgress: document.getElementById('stage-progress'),
+      labelMiniChips: document.getElementById('label-mini-chips'),
+      labelTagSummary: document.getElementById('label-tag-summary'),
+      priceBadgeValue: document.getElementById('price-badge-value'),
+      priceMrpLabel: document.getElementById('price-mrp-label'),
+      priceSavingsLine: document.getElementById('price-savings-line'),
+      packSingleBtn: document.getElementById('pack-single-btn'),
+      packCaseBtn: document.getElementById('pack-case-btn'),
+      qtyVal: document.getElementById('qty-val'),
+      qtyMinus: document.getElementById('qty-minus-btn'),
+      qtyPlus: document.getElementById('qty-plus-btn'),
+      addToCartBtn: document.getElementById('add-to-cart-btn'),
+      buyNowBtn: document.getElementById('buy-now-btn'),
+      prevBtn: document.getElementById('prev-flavor-btn'),
+      nextBtn: document.getElementById('next-flavor-btn'),
+      capToggleBtn: document.getElementById('cap-toggle-btn'),
+      capToggleText: document.getElementById('cap-toggle-text'),
+      soundToggleBtn: document.getElementById('sound-toggle-btn'),
+      soundIconOn: document.getElementById('sound-icon-on'),
+      soundIconOff: document.getElementById('sound-icon-off'),
+      productsGrid: document.getElementById('products-grid'),
+      openCartBtn: document.getElementById('open-cart-btn'),
+      closeCartBtn: document.getElementById('close-cart-btn'),
+      cartBackdrop: document.getElementById('cart-backdrop'),
+      cartDrawer: document.getElementById('cart-drawer'),
+      cartCount: document.getElementById('cart-count'),
+      cartItemsContainer: document.getElementById('cart-items-container'),
+      cartTotalQty: document.getElementById('cart-total-qty'),
+      cartTotalPrice: document.getElementById('cart-total-price'),
+      checkoutBtn: document.getElementById('checkout-btn'),
+      openLabelModalBtn: document.getElementById('open-label-modal-btn'),
+      modalBackdrop: document.getElementById('modal-backdrop'),
+      modalTitle: document.getElementById('modal-title'),
+      modalSubtitle: document.getElementById('modal-subtitle'),
+      modalBody: document.getElementById('modal-body'),
+      closeModalBtn: document.getElementById('close-modal-btn'),
+      toastContainer: document.getElementById('toast-container'),
+      canvasWrap: document.getElementById('bottle-canvas-wrap'),
+      webglFallback: document.getElementById('webgl-fallback'),
+      stageLoader: document.getElementById('stage-loader'),
+      hotspotCap: document.getElementById('hotspot-cap'),
+      hotspotLabel: document.getElementById('hotspot-label'),
+      hotspotBase: document.getElementById('hotspot-base'),
+      hotspotBaseText: document.getElementById('hotspot-base-text'),
+      hotspotPopBtn: document.getElementById('hotspot-pop-btn')
+    };
+
+    /* ========================================================================
+       4. WEB AUDIO SYNTHESIZED FIZZ SOUND (ZERO EXTERNAL FILES)
+       ======================================================================== */
+    let audioCtx = null;
+
+    function playFizzSound(opening) {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        if (opening) {
+          // Crisp cap pop thump
+          const popOsc = audioCtx.createOscillator();
+          const popGain = audioCtx.createGain();
+          popOsc.type = 'sine';
+          popOsc.frequency.setValueAtTime(220, now);
+          popOsc.frequency.exponentialRampToValueAtTime(620, now + 0.055);
+          popOsc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+          popGain.gain.setValueAtTime(0.001, now);
+          popGain.gain.linearRampToValueAtTime(0.22, now + 0.015);
+          popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          popOsc.connect(popGain).connect(audioCtx.destination);
+          popOsc.start(now);
+          popOsc.stop(now + 0.17);
+
+          // Pressurized CO2 pssshht burst (band-passed white noise)
+          const duration = 1.65;
+          const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize * 0.3);
+          }
+
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(3400, now + 0.03);
+          filter.frequency.exponentialRampToValueAtTime(5800, now + 0.25);
+          filter.frequency.exponentialRampToValueAtTime(2100, now + duration);
+          filter.Q.value = 1.1;
+
+          const fizzGain = audioCtx.createGain();
+          fizzGain.gain.setValueAtTime(0.001, now + 0.02);
+          fizzGain.gain.linearRampToValueAtTime(0.18, now + 0.08);
+          fizzGain.gain.exponentialRampToValueAtTime(0.04, now + 0.7);
+          fizzGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter).connect(fizzGain).connect(audioCtx.destination);
+          noise.start(now + 0.02);
+          noise.stop(now + duration);
+        } else {
+          // Soft reseal twist click
+          const clickOsc = audioCtx.createOscillator();
+          const clickGain = audioCtx.createGain();
+          clickOsc.type = 'triangle';
+          clickOsc.frequency.setValueAtTime(340, now);
+          clickOsc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+          clickGain.gain.setValueAtTime(0.001, now);
+          clickGain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+          clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          clickOsc.connect(clickGain).connect(audioCtx.destination);
+          clickOsc.start(now);
+          clickOsc.stop(now + 0.12);
+        }
+      } catch {
+        // Audio optional — fail silently without console noise
+      }
+    }
+
+    /* ========================================================================
+       5. PROCEDURAL LABEL & CAP CANVAS TEXTURES
+       ======================================================================== */
+    function generateLabelTexture(product, size) {
+      const w = 1536;
+      const h = 640;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const t = product.theme;
+
+      // Rich metallic gradient background
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, t.labelSecondary);
+      grad.addColorStop(0.25, t.labelPrimary);
+      grad.addColorStop(0.55, t.labelPrimary);
+      grad.addColorStop(0.85, t.labelSecondary);
+      grad.addColorStop(1, t.labelPrimary);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Dynamic diagonal satin sheen stripes
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = '#ffffff';
+      for (let i = -2; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 310, 0);
+        ctx.lineTo(i * 310 + 120, 0);
+        ctx.lineTo(i * 310 - 90, h);
+        ctx.lineTo(i * 310 - 210, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Flavor-specific graphic motif behind wordmark
+      ctx.save();
+      if (t.motif === 'waves' || t.motif === 'pop') {
+        ctx.strokeStyle = t.labelAccent;
+        ctx.lineWidth = 10;
+        ctx.globalAlpha = 0.3;
+        for (let row = 0; row < 4; row++) {
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 24) {
+            const y = 340 + row * 48 + Math.sin(x * 0.012 + row * 0.9) * 26;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (t.motif === 'citrus' || t.motif === 'pop-lemon') {
+        ctx.fillStyle = t.labelAccent;
+        ctx.globalAlpha = 0.22;
+        const centers = [[220, 320, 120], [1280, 310, 130], [768, 320, 185]];
+        centers.forEach(([cx, cy, r]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+            ctx.stroke();
+          }
+        });
+      } else if (t.motif === 'bolts') {
+        ctx.fillStyle = t.labelAccent;
+        ctx.globalAlpha = 0.34;
+        [240, 1260].forEach((bx) => {
+          ctx.beginPath();
+          ctx.moveTo(bx + 35, 110);
+          ctx.lineTo(bx - 45, 315);
+          ctx.lineTo(bx + 5, 315);
+          ctx.lineTo(bx - 35, 510);
+          ctx.lineTo(bx + 55, 280);
+          ctx.lineTo(bx + 5, 280);
+          ctx.closePath();
+          ctx.fill();
+        });
+      } else if (t.motif === 'cricket') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5;
+        ctx.globalAlpha = 0.22;
+        [250, 1280].forEach((cx) => {
+          ctx.beginPath();
+          ctx.arc(cx, 320, 105, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath();
+          ctx.arc(cx, 320, 74, -1.1, 1.1);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, 320, 74, Math.PI - 1.1, Math.PI + 1.1);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      } else {
+        ctx.fillStyle = t.labelAccent;
+        ctx.globalAlpha = 0.2;
+        for (let i = 0; i < 42; i++) {
+          const rx = (i * 197) % w;
+          const ry = (i * 89) % h;
+          const rr = 12 + (i % 5) * 9;
+          ctx.beginPath();
+          ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Heritage Light Gold top & bottom trim borders
+      const trimGrad = ctx.createLinearGradient(0, 0, w, 0);
+      trimGrad.addColorStop(0, '#B5842A');
+      trimGrad.addColorStop(0.5, '#F0D488');
+      trimGrad.addColorStop(1, '#B5842A');
+      ctx.fillStyle = trimGrad;
+      ctx.fillRect(0, 0, w, 24);
+      ctx.fillRect(0, h - 24, w, 24);
+
+      // Subtle dark center band behind hero logo for maximum contrast
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h / 2 + 8, 430, 235, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Front Center Panel ("CELEBRATING 50 YEARS" + bold slanted "CAMPA" + Flavor Name)
+      const cx = w / 2;
+
+      // Pill ribbon: CELEBRATING 50 YEARS
+      ctx.save();
+      const ribbonW = 460;
+      const ribbonH = 54;
+      const ry = 82;
+      ctx.fillStyle = t.labelGold || '#D4A64A';
+      roundRect(ctx, cx - ribbonW / 2, ry, ribbonW, ribbonH, 27);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(28,22,43,0.2)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#1C162B';
+      ctx.font = '800 28px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('★  CELEBRATING 50 YEARS  ★', cx, ry + ribbonH / 2 + 1);
+      ctx.restore();
+
+      // Iconic bold slanted CAMPA wordmark
+      ctx.save();
+      ctx.translate(cx, 286);
+      ctx.rotate(-0.07);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = 'italic 900 218px "Barlow Condensed", "Impact", Arial, sans-serif';
+
+      // Extruded shadow
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = 'rgba(28, 22, 43, 0.5)';
+      ctx.strokeText('CAMPA', 6, 12);
+
+      // Heritage gold outer keyline
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = t.labelGold || '#D4A64A';
+      ctx.strokeText('CAMPA', 0, 0);
+
+      // Crisp white inner fill
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('CAMPA', 0, 0);
+      ctx.restore();
+
+      // Active flavor pill beneath logo (uses exact flavor secondary + WCAG ink)
+      ctx.save();
+      const fW = Math.max(360, product.labelFlavor.length * 42 + 110);
+      ctx.fillStyle = t.labelAccent;
+      roundRect(ctx, cx - fW / 2, 412, fW, 74, 37);
+      ctx.fill();
+      ctx.fillStyle = t.labelPillText || '#FFFFFF';
+      ctx.font = 'italic 900 46px "Barlow Condensed", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(product.labelFlavor, cx, 450);
+      ctx.restore();
+
+      // Sub-tagline under flavor pill
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.font = '700 26px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(product.lockedTo200 ? 'PREBIOTIC • FIZZ BHI. GOODNESS BHI.' : product.tagline.toUpperCase(), cx, 538);
+      ctx.restore();
+
+      // Left wrap side: Heritage Story + Net Qty
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.font = '800 32px "Barlow Condensed", Arial, sans-serif';
+      ctx.fillText('THE GREAT INDIAN TASTE', 64, 145);
+      ctx.font = '600 22px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.86)';
+      ctx.fillText('Since 1977 • Sparkling Beverage', 64, 185);
+      ctx.fillText('Serve Chilled • Store Cool & Dry', 64, 222);
+
+      // Net Qty Stamp
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      roundRect(ctx, 64, 286, 220, 126, 20);
+      ctx.fill();
+      ctx.strokeStyle = t.labelAccent;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.fillStyle = t.labelAccent;
+      ctx.font = '800 20px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText('NET QUANTITY', 88, 326);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 54px "Barlow Condensed", Arial, sans-serif';
+      ctx.fillText(size.label.toUpperCase(), 88, 382);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.font = '700 24px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText(`MRP ₹${size.price} (Incl. taxes)`, 64, 474);
+      ctx.restore();
+
+      // Right wrap side: Barcode + Helpline
+      ctx.save();
+      const bx = w - 295;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, bx, 178, 225, 195, 16);
+      ctx.fill();
+      ctx.fillStyle = '#111111';
+      let curX = bx + 20;
+      for (let i = 0; i < 34; i++) {
+        const barW = (i % 4 === 0) ? 5 : (i % 3 === 0 ? 3 : 2);
+        ctx.fillRect(curX, 200, barW, 122);
+        curX += barW + ((i % 2 === 0) ? 3 : 4);
+        if (curX > bx + 200) break;
+      }
+      ctx.font = '700 18px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('8901977' + String(size.ml).padStart(4, '0') + '5', bx + 112, 352);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'right';
+      ctx.font = '700 20px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText('Reliance Consumer Products Ltd.', w - 68, 434);
+      ctx.fillStyle = t.labelAccent;
+      ctx.fillText('Helpline: 022-6964-7321', w - 68, 468);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function generateCapTopTexture(product) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const hex = '#' + product.theme.capColor.toString(16).padStart(6, '0');
+      ctx.fillStyle = hex;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(size / 2, size / 2);
+      ctx.rotate(-0.12);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = 'italic 900 58px "Barlow Condensed", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CAMPA', 0, 2);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSoftSpriteTexture(type) {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const c = size / 2;
+
+      if (type === 'bubble') {
+        const g = ctx.createRadialGradient(c - 16, c - 18, 4, c, c, c - 4);
+        g.addColorStop(0, 'rgba(255,255,255,0.98)');
+        g.addColorStop(0.32, 'rgba(255,255,255,0.78)');
+        g.addColorStop(0.76, 'rgba(180,170,200,0.42)');
+        g.addColorStop(0.92, 'rgba(110,95,135,0.75)');
+        g.addColorStop(1, 'rgba(110,95,135,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(c, c, c - 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const g = ctx.createRadialGradient(c, c, 2, c, c, c - 2);
+        g.addColorStop(0, 'rgba(255,255,255,0.86)');
+        g.addColorStop(0.45, 'rgba(232,226,242,0.52)');
+        g.addColorStop(1, 'rgba(232,226,242,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+      }
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    /* ========================================================================
+       6. THREE.JS 3D STUDIO & PROCEDURAL PET BOTTLE
+       ======================================================================== */
+    const three = {
+      ok: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      bottleRoot: null,
+      bottleBodyGroup: null,
+      capGroup: null,
+      capHitMesh: null,
+      liquidMat: null,
+      liquidSurfaceMat: null,
+      capMat: null,
+      capTopMat: null,
+      tamperMat: null,
+      labelMat: null,
+      accentLight: null,
+      shadowMat: null,
+      pedestalGroup: null,
+      pedestalGlowMat: null,
+      dropletsMesh: null,
+      rafId: null,
+      paused: false,
+      hotspots: [],
+      _tmpVec: new THREE.Vector3(),
+      _tmpCenter: new THREE.Vector3(),
+      internalBubbles: null,
+      internalData: [],
+      fizzGroup: null,
+      bubblePool: null,
+      mistPool: null,
+      vaporPool: null,
+      foamPool: null,
+      raycaster: new THREE.Raycaster(),
+      pointer: new THREE.Vector2(),
+      // Animation states
+      targetRotY: 0,
+      currentRotY: 0,
+      rotVel: 0,
+      targetRotX: 0.04,
+      currentRotX: 0.04,
+      isDragging: false,
+      dragMoved: false,
+      lastPointerX: 0,
+      lastPointerY: 0,
+      targetSX: 0.86,
+      targetSY: 0.88,
+      currentSX: 0.86,
+      currentSY: 0.88,
+      baseCamZ: 11.8,
+      currentCamZ: 11.8,
+      capProgress: 0, // 0 closed -> 1 open
+      capTarget: 0,
+      cameraShake: 0,
+      burstCooldown: 0,
+      clock: new THREE.Clock(),
+      activeLabelTex: null,
+      activeCapTex: null
+    };
+
+    function createStudioEnvMap(renderer) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      // Bright airy daylight studio dome for clean light-mode PET reflections
+      envScene.background = new THREE.Color(0xf3effa);
+
+      // Soft studio softbox panels for crisp swirled grip reflections
+      const panelGeo = new THREE.PlaneGeometry(11, 16);
+      const panels = [
+        { pos: [10, 5, 6], rot: [0, -Math.PI * 0.65, 0], emissive: 0xffffff, intensity: 1.9 },
+        { pos: [-10, 5, 5], rot: [0, Math.PI * 0.65, 0], emissive: 0xdbeafe, intensity: 1.45 },
+        { pos: [0, 12, -1], rot: [Math.PI * 0.5, 0, 0], emissive: 0xffffff, intensity: 1.75 },
+        { pos: [-5, 4, -10], rot: [0, 0.35, 0], emissive: 0xd4a64a, intensity: 1.35 },
+        { pos: [8, 2, -8], rot: [0, -0.5, 0], emissive: 0x1c162b, intensity: 0.7 }
+      ];
+      panels.forEach((p) => {
+        const mat = new THREE.MeshBasicMaterial({ color: p.emissive });
+        const mesh = new THREE.Mesh(panelGeo, mat);
+        mesh.position.set(...p.pos);
+        mesh.rotation.set(...p.rot);
+        mesh.scale.setScalar(p.intensity * 0.62);
+        envScene.add(mesh);
+      });
+
+      const rt = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    function createBottleLathePoints(offset = 0) {
+      // Sculpted PET contour profile from y=0.0 (base) to y=4.06 (mouth lip)
+      const pts = [
+        [0.00, 0.02 + offset],
+        [0.24, 0.02 + offset],
+        [0.44, 0.00 + offset],
+        [0.64, 0.05 + offset],
+        [0.74, 0.19],
+        [0.77, 0.42],
+        [0.78, 0.72],
+        [0.75, 0.96],
+        [0.72, 1.14], // Lower label groove
+        [0.725, 1.24],
+        [0.725, 2.52], // Smooth label band
+        [0.74, 2.66],
+        [0.765, 2.86], // Upper grip flare
+        [0.72, 3.16],
+        [0.58, 3.44], // Rounded shoulder
+        [0.37, 3.66],
+        [0.25, 3.76], // Neck collar start
+        [0.245, 3.92],
+        [0.245, 4.08]
+      ];
+      return pts.map(([r, y]) => new THREE.Vector2(Math.max(0, r + offset), y));
+    }
+
+    function applyGripSwirls(geometry, yMin, yMax, amp, freqA, freqY) {
+      const pos = geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        if (y > yMin && y < yMax) {
+          const r = Math.hypot(x, z);
+          if (r > 0.28) {
+            const angle = Math.atan2(z, x);
+            const t = (y - yMin) / (yMax - yMin);
+            const envelope = Math.sin(t * Math.PI);
+            const disp = Math.sin(angle * freqA + y * freqY) * amp * envelope;
+            const scale = (r + disp) / r;
+            pos.setX(i, x * scale);
+            pos.setZ(i, z * scale);
+          }
+        }
+      }
+      pos.needsUpdate = true;
+      geometry.computeVertexNormals();
+    }
+
+    function createParticlePool(count, texture, baseSize, additive = false) {
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const velocities = new Float32Array(count * 3);
+      const life = new Float32Array(count); // 0 = dead, >0 remaining
+      const maxLife = new Float32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3 + 1] = -999; // parked offscreen
+        colors[i * 3] = 1;
+        colors[i * 3 + 1] = 1;
+        colors[i * 3 + 2] = 1;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: baseSize,
+        map: texture,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        vertexColors: true,
+        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
+      });
+
+      const points = new THREE.Points(geo, mat);
+      points.frustumCulled = false;
+
+      return { count, positions, colors, velocities, life, maxLife, geo, mat, points };
+    }
+
+    function createFloorShadowTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 118);
+      g.addColorStop(0, 'rgba(28, 22, 43, 0.44)');
+      g.addColorStop(0.45, 'rgba(28, 22, 43, 0.16)');
+      g.addColorStop(1, 'rgba(28, 22, 43, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function initThree() {
+      try {
+        const w = el.canvasWrap.clientWidth || 800;
+        const h = el.canvasWrap.clientHeight || 560;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        el.canvasWrap.innerHTML = '';
+        el.canvasWrap.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.environment = createStudioEnvMap(renderer);
+
+        const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 60);
+        camera.position.set(0, 2.55, 11.8);
+        camera.lookAt(0, 2.35, 0);
+
+        // Bright Studio Lighting: specular key + cool fill + warm heritage gold rim
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xe8e2f0, 1.35));
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+        keyLight.position.set(5, 8, 7);
+        scene.add(keyLight);
+
+        const coolFillLight = new THREE.DirectionalLight(0xdbeafe, 1.45);
+        coolFillLight.position.set(-6, 4, 5);
+        scene.add(coolFillLight);
+
+        const goldRimLight = new THREE.DirectionalLight(0xd4a64a, 2.25);
+        goldRimLight.position.set(-4, 7, -6);
+        scene.add(goldRimLight);
+
+        const accentLight = new THREE.PointLight(0x5e2ca5, 3.6, 18, 1.4);
+        accentLight.position.set(2.8, 2.6, -2.6);
+        scene.add(accentLight);
+
+        // Floating Frosted Ice Pedestal & Soft Contact Shadow
+        const pedestalGroup = new THREE.Group();
+        pedestalGroup.position.y = -0.18;
+
+        const pedestalMat = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.72,
+          roughness: 0.24,
+          metalness: 0.04,
+          clearcoat: 0.9,
+          clearcoatRoughness: 0.16,
+          envMapIntensity: 1.2
+        });
+        const pedestalDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.56, 0.12, 64), pedestalMat);
+        pedestalDisc.position.y = -0.06;
+        pedestalGroup.add(pedestalDisc);
+
+        const pedestalGoldRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.43, 0.016, 12, 72),
+          new THREE.MeshStandardMaterial({ color: 0xd4a64a, metalness: 0.7, roughness: 0.26 })
+        );
+        pedestalGoldRing.rotation.x = Math.PI / 2;
+        pedestalGoldRing.position.y = 0.002;
+        pedestalGroup.add(pedestalGoldRing);
+
+        const pedestalGlowMat = new THREE.MeshBasicMaterial({
+          color: 0x5e2ca5,
+          transparent: true,
+          opacity: 0.12,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const pedestalGlowRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.38, 64), pedestalGlowMat);
+        pedestalGlowRing.rotation.x = -Math.PI / 2;
+        pedestalGlowRing.position.y = 0.005;
+        pedestalGroup.add(pedestalGlowRing);
+
+        const shadowMat = new THREE.MeshBasicMaterial({
+          map: createFloorShadowTexture(),
+          transparent: true,
+          opacity: 0.56,
+          depthWrite: false
+        });
+        const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 3.1), shadowMat);
+        shadowPlane.rotation.x = -Math.PI / 2;
+        shadowPlane.position.y = 0.012;
+        pedestalGroup.add(shadowPlane);
+
+        scene.add(pedestalGroup);
+
+        // Bottle Root (scales & floats)
+        const bottleRoot = new THREE.Group();
+        const bottleBodyGroup = new THREE.Group();
+        bottleRoot.add(bottleBodyGroup);
+        scene.add(bottleRoot);
+
+        // 1. Sculpted Translucent PET Shell with real 3D grip swirls
+        const shellGeo = new THREE.LatheGeometry(createBottleLathePoints(0), 64);
+        applyGripSwirls(shellGeo, 0.25, 1.08, 0.032, 6, 5.4); // lower grip swirl
+        applyGripSwirls(shellGeo, 2.66, 3.46, 0.028, 6, -5.8); // upper shoulder swirl
+
+        const petMat = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.30,
+          roughness: 0.05,
+          metalness: 0.06,
+          ior: 1.49,
+          reflectivity: 1.0,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.03,
+          envMapIntensity: 1.9,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const shellMesh = new THREE.Mesh(shellGeo, petMat);
+        shellMesh.renderOrder = 3;
+        bottleBodyGroup.add(shellMesh);
+
+        // 1b. Procedural Chilled Condensation Droplets (InstancedMesh on outer PET curve)
+        const bottleCurvePts = createBottleLathePoints(0);
+        const sampleBottleRadius = (y, angle) => {
+          let r = 0.72;
+          for (let i = 0; i < bottleCurvePts.length - 1; i++) {
+            const p0 = bottleCurvePts[i];
+            const p1 = bottleCurvePts[i + 1];
+            if (y >= p0.y && y <= p1.y) {
+              const t = (y - p0.y) / Math.max(0.0001, p1.y - p0.y);
+              r = p0.x + (p1.x - p0.x) * t;
+              break;
+            }
+          }
+          if (y > 0.25 && y < 1.08 && r > 0.28) {
+            const env = Math.sin(((y - 0.25) / (1.08 - 0.25)) * Math.PI);
+            r += Math.sin(angle * 6 + y * 5.4) * 0.032 * env;
+          } else if (y > 2.66 && y < 3.46 && r > 0.28) {
+            const env = Math.sin(((y - 2.66) / (3.46 - 2.66)) * Math.PI);
+            r += Math.sin(angle * 6 - y * 5.8) * 0.028 * env;
+          }
+          return r;
+        };
+
+        const dropletCount = 210;
+        const dropletGeo = new THREE.SphereGeometry(1, 10, 8);
+        const dropletMat = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.72,
+          roughness: 0.04,
+          metalness: 0.08,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          ior: 1.33,
+          reflectivity: 1.0,
+          envMapIntensity: 2.0
+        });
+        const dropletsMesh = new THREE.InstancedMesh(dropletGeo, dropletMat, dropletCount);
+        dropletsMesh.renderOrder = 5;
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < dropletCount; i++) {
+          const bandRoll = Math.random();
+          let y;
+          if (bandRoll < 0.42) {
+            y = 0.26 + Math.random() * 0.86; // lower grip swirl
+          } else if (bandRoll < 0.88) {
+            y = 2.62 + Math.random() * 0.96; // upper shoulder swirl
+          } else {
+            y = 3.58 + Math.random() * 0.16; // chilled neck
+          }
+          const ang = Math.random() * Math.PI * 2;
+          const rad = sampleBottleRadius(y, ang) + 0.004;
+          const x = Math.sin(ang) * rad;
+          const z = Math.cos(ang) * rad;
+          const size = bandRoll >= 0.88 ? (0.011 + Math.random() * 0.012) : (0.014 + Math.random() * 0.024);
+          dummy.position.set(x, y, z);
+          dummy.lookAt(x * 2, y, z * 2);
+          dummy.scale.set(size, size * (1.12 + Math.random() * 0.35), size * 0.56);
+          dummy.updateMatrix();
+          dropletsMesh.setMatrixAt(i, dummy.matrix);
+        }
+        dropletsMesh.instanceMatrix.needsUpdate = true;
+        bottleBodyGroup.add(dropletsMesh);
+
+        // Subtle inner molded neck threads + collar ring
+        const collarMat = new THREE.MeshPhysicalMaterial({
+          color: 0xeae6f2,
+          transparent: true,
+          opacity: 0.72,
+          roughness: 0.14,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.06
+        });
+        const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.032, 12, 42), collarMat);
+        collarRing.rotation.x = Math.PI / 2;
+        collarRing.position.y = 3.79;
+        bottleBodyGroup.add(collarRing);
+
+        // Bottle mouth rim
+        const mouthRim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.026, 12, 36), collarMat);
+        mouthRim.rotation.x = Math.PI / 2;
+        mouthRim.position.y = 4.08;
+        bottleBodyGroup.add(mouthRim);
+
+        // 2. Inner Beverage Liquid Mesh + Top Meniscus
+        const liqPts = [
+          [0.0, 0.09],
+          [0.54, 0.10],
+          [0.67, 0.24],
+          [0.70, 0.60],
+          [0.68, 1.15],
+          [0.675, 2.58],
+          [0.695, 2.86],
+          [0.62, 3.22],
+          [0.44, 3.48],
+          [0.0, 3.48]
+        ].map(([r, y]) => new THREE.Vector2(r, y));
+        const liqGeo = new THREE.LatheGeometry(liqPts, 48);
+
+        const liquidMat = new THREE.MeshPhysicalMaterial({
+          color: 0x3b0b08,
+          emissive: 0x260504,
+          emissiveIntensity: 0.65,
+          transparent: true,
+          opacity: 0.9,
+          roughness: 0.12,
+          metalness: 0.02,
+          clearcoat: 0.7,
+          envMapIntensity: 0.85
+        });
+        const liqMesh = new THREE.Mesh(liqGeo, liquidMat);
+        liqMesh.renderOrder = 1;
+        bottleBodyGroup.add(liqMesh);
+
+        const liquidSurfaceMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.25
+        });
+        const meniscus = new THREE.Mesh(new THREE.CircleGeometry(0.43, 32), liquidSurfaceMat);
+        meniscus.rotation.x = -Math.PI / 2;
+        meniscus.position.y = 3.49;
+        bottleBodyGroup.add(meniscus);
+
+        // Internal micro-fizz bubbles drifting inside liquid
+        const intCount = 110;
+        const intPos = new Float32Array(intCount * 3);
+        const internalData = [];
+        for (let i = 0; i < intCount; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.sqrt(Math.random()) * 0.58;
+          const y = 0.25 + Math.random() * 3.1;
+          intPos[i * 3] = Math.cos(ang) * rad;
+          intPos[i * 3 + 1] = y;
+          intPos[i * 3 + 2] = Math.sin(ang) * rad;
+          internalData.push({ ang, rad, speed: 0.25 + Math.random() * 0.55 });
+        }
+        const intGeo = new THREE.BufferGeometry();
+        intGeo.setAttribute('position', new THREE.BufferAttribute(intPos, 3));
+        const bubbleTex = createSoftSpriteTexture('bubble');
+        const internalBubbles = new THREE.Points(
+          intGeo,
+          new THREE.PointsMaterial({
+            size: 0.075,
+            map: bubbleTex,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          })
+        );
+        internalBubbles.renderOrder = 2;
+        bottleBodyGroup.add(internalBubbles);
+
+        // 3. Wrap-around High-Res Label Sleeve
+        const labelGeo = new THREE.CylinderGeometry(0.736, 0.736, 1.24, 64, 1, true);
+        const labelMat = new THREE.MeshPhysicalMaterial({
+          roughness: 0.22,
+          metalness: 0.1,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.14,
+          envMapIntensity: 0.9
+        });
+        const labelMesh = new THREE.Mesh(labelGeo, labelMat);
+        labelMesh.position.y = 1.88;
+        // CylinderGeometry u=0.5 faces -Z; rotate 180deg so canvas center logo faces +Z camera
+        labelMesh.rotation.y = Math.PI;
+        labelMesh.renderOrder = 4;
+        bottleBodyGroup.add(labelMesh);
+
+        // 4. Tamper-evident Neck Ring (remains on neck when cap unscrews)
+        const tamperMat = new THREE.MeshStandardMaterial({
+          color: 0xc9102e,
+          roughness: 0.34,
+          metalness: 0.06
+        });
+        const tamperRing = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.285, 0.095, 36), tamperMat);
+        tamperRing.position.y = 3.84;
+        bottleBodyGroup.add(tamperRing);
+
+        // 5. Ribbed Screw Cap Group (unscrews, lifts & tilts aside)
+        const capGroup = new THREE.Group();
+        capGroup.position.set(0, 4.02, 0);
+
+        const capGeo = new THREE.CylinderGeometry(0.275, 0.28, 0.32, 72, 1, false);
+        // Sculpt real 3D vertical knurling ridges around cap
+        const cPos = capGeo.attributes.position;
+        for (let i = 0; i < cPos.count; i++) {
+          const x = cPos.getX(i);
+          const y = cPos.getY(i);
+          const z = cPos.getZ(i);
+          const r = Math.hypot(x, z);
+          if (r > 0.2 && Math.abs(y) < 0.145) {
+            const ang = Math.atan2(z, x);
+            const ridge = Math.sin(ang * 36) * 0.011;
+            const sc = (r + ridge) / r;
+            cPos.setX(i, x * sc);
+            cPos.setZ(i, z * sc);
+          }
+        }
+        capGeo.computeVertexNormals();
+
+        const capMat = new THREE.MeshStandardMaterial({
+          color: 0xc9102e,
+          roughness: 0.28,
+          metalness: 0.08
+        });
+        const capBody = new THREE.Mesh(capGeo, capMat);
+        capGroup.add(capBody);
+
+        // Embossed cap top bevel + CAMPA wordmark disc
+        const capTopMat = new THREE.MeshStandardMaterial({
+          roughness: 0.32,
+          metalness: 0.06
+        });
+        const capTopDisc = new THREE.Mesh(new THREE.CircleGeometry(0.255, 36), capTopMat);
+        capTopDisc.rotation.x = -Math.PI / 2;
+        capTopDisc.position.y = 0.162;
+        capGroup.add(capTopDisc);
+
+        // Invisible generous raycast hit cylinder so clicking cap feels effortless
+        const capHitMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.42, 0.42, 0.54, 16),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+        );
+        capHitMesh.position.y = 0.04;
+        capGroup.add(capHitMesh);
+
+        bottleBodyGroup.add(capGroup);
+
+        // 6. Signature CO2 Fizz Burst Particle Systems (attached to bottle mouth coordinate frame)
+        const fizzGroup = new THREE.Group();
+        fizzGroup.position.set(0, 4.10, 0);
+        bottleBodyGroup.add(fizzGroup);
+
+        const mistTex = createSoftSpriteTexture('mist');
+        // Use NormalBlending so fizz bubbles & mist stay crisp and visible on light backgrounds
+        const bubblePool = createParticlePool(190, bubbleTex, 0.25, false);
+        const mistPool = createParticlePool(240, bubbleTex, 0.11, false);
+        const vaporPool = createParticlePool(75, mistTex, 0.94, false);
+        const foamPool = createParticlePool(64, bubbleTex, 0.36, false);
+
+        bubblePool.mat.opacity = 0.92;
+        mistPool.mat.opacity = 0.85;
+        vaporPool.mat.opacity = 0.56;
+        foamPool.mat.opacity = 0.92;
+
+        fizzGroup.add(bubblePool.points, mistPool.points, vaporPool.points, foamPool.points);
+
+        const hotspots = [
+          { el: el.hotspotCap, local: new THREE.Vector3(0.32, 4.02, 0.16), parent: bottleBodyGroup },
+          { el: el.hotspotLabel, local: new THREE.Vector3(-0.62, 1.98, 0.44), parent: bottleBodyGroup },
+          { el: el.hotspotBase, local: new THREE.Vector3(0.58, 0.62, 0.52), parent: bottleBodyGroup }
+        ];
+
+        Object.assign(three, {
+          ok: true,
+          scene,
+          camera,
+          renderer,
+          bottleRoot,
+          bottleBodyGroup,
+          capGroup,
+          capHitMesh,
+          liquidMat,
+          liquidSurfaceMat,
+          capMat,
+          capTopMat,
+          tamperMat,
+          labelMat,
+          accentLight,
+          shadowMat,
+          pedestalGroup,
+          pedestalGlowMat,
+          dropletsMesh,
+          hotspots,
+          internalBubbles,
+          internalData,
+          fizzGroup,
+          bubblePool,
+          mistPool,
+          vaporPool,
+          foamPool
+        });
+
+        applyProductTo3D(getActiveProduct(), getActiveSize(), true);
+        bindCanvasEvents();
+        window.addEventListener('resize', handleResize);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        handleResize();
+        animate();
+        // Smooth fade-out loader once first frame is ready
+        requestAnimationFrame(() => el.stageLoader.classList.add('hidden'));
+      } catch {
+        three.ok = false;
+        el.stageLoader.classList.add('hidden');
+        el.webglFallback.style.display = 'flex';
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.hidden) {
+        three.paused = true;
+        if (three.rafId !== null) {
+          cancelAnimationFrame(three.rafId);
+          three.rafId = null;
+        }
+      } else if (three.ok && three.paused) {
+        three.paused = false;
+        three.clock.getDelta(); // discard elapsed delta while tab was hidden
+        animate();
+      }
+    }
+
+    function updateHotspots() {
+      if (!three.ok || !three.hotspots.length) return;
+      const w = el.canvasWrap.clientWidth || 1;
+      const h = el.canvasWrap.clientHeight || 1;
+      three._tmpCenter.set(0, 2.0, 0);
+      three.bottleBodyGroup.localToWorld(three._tmpCenter);
+
+      for (const hs of three.hotspots) {
+        three._tmpVec.copy(hs.local);
+        hs.parent.localToWorld(three._tmpVec);
+        const worldZ = three._tmpVec.z;
+        const centerZ = three._tmpCenter.z;
+        three._tmpVec.project(three.camera);
+        const sx = (three._tmpVec.x * 0.5 + 0.5) * w;
+        const sy = (-three._tmpVec.y * 0.5 + 0.5) * h;
+        hs.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        const inFront = worldZ >= centerZ - 0.14 && three._tmpVec.z < 1;
+        hs.el.classList.toggle('is-hidden', !inFront);
+      }
+    }
+
+    function applyProductTo3D(product, size, instant = false) {
+      if (!three.ok) return;
+      const t = product.theme;
+
+      // Liquid, cap & lighting tint
+      three.liquidMat.color.setHex(t.liquidColor);
+      three.liquidMat.emissive.setHex(t.liquidEmissive);
+      three.liquidMat.opacity = t.liquidOpacity;
+      three.capMat.color.setHex(t.capColor);
+      three.tamperMat.color.setHex(t.capColor);
+      three.accentLight.color.set(t.secondary);
+      if (three.pedestalGlowMat) three.pedestalGlowMat.color.set(t.accent);
+
+      // Update label texture cleanly
+      if (three.activeLabelTex) three.activeLabelTex.dispose();
+      three.activeLabelTex = generateLabelTexture(product, size);
+      three.labelMat.map = three.activeLabelTex;
+      three.labelMat.needsUpdate = true;
+
+      // Update cap top texture cleanly
+      if (three.activeCapTex) three.activeCapTex.dispose();
+      three.activeCapTex = generateCapTopTexture(product);
+      three.capTopMat.map = three.activeCapTex;
+      three.capTopMat.needsUpdate = true;
+
+      // Size scale targets
+      three.targetSX = size.sx;
+      three.targetSY = size.sy;
+      if (instant) {
+        three.currentSX = size.sx;
+        three.currentSY = size.sy;
+        three.bottleRoot.scale.set(size.sx, size.sy, size.sx);
+      }
+
+      // Keep PointsMaterial base color white so vertexColors stay bright and accurate
+      three.vaporPool.mat.color.set(0xffffff);
+      three.foamPool.mat.color.set(0xffffff);
+      three.mistPool.mat.color.set(0xffffff);
+      three.bubblePool.mat.color.set(0xffffff);
+    }
+
+    function launchFizzBurst(intensity = 1) {
+      if (!three.ok) return;
+      const product = getActiveProduct();
+      const fc = new THREE.Color(product.theme.fizzTint);
+      const mc = new THREE.Color(product.theme.mistTint);
+      const white = new THREE.Color(0xffffff);
+
+      // 1. High-energy CO2 bubbles erupting skyward
+      const bp = three.bubblePool;
+      for (let i = 0; i < bp.count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const speed = (2.6 + Math.random() * 4.4) * intensity;
+        const spread = (0.35 + Math.random() * 1.45) * intensity;
+        bp.positions[i * 3] = Math.cos(ang) * Math.random() * 0.14;
+        bp.positions[i * 3 + 1] = Math.random() * 0.12;
+        bp.positions[i * 3 + 2] = Math.sin(ang) * Math.random() * 0.14;
+        bp.velocities[i * 3] = Math.cos(ang) * spread;
+        bp.velocities[i * 3 + 1] = speed;
+        bp.velocities[i * 3 + 2] = Math.sin(ang) * spread;
+        bp.maxLife[i] = 0.85 + Math.random() * 1.25;
+        bp.life[i] = bp.maxLife[i];
+        const mixCol = Math.random() > 0.45 ? white : fc;
+        bp.colors[i * 3] = mixCol.r;
+        bp.colors[i * 3 + 1] = mixCol.g;
+        bp.colors[i * 3 + 2] = mixCol.b;
+      }
+      bp.geo.attributes.color.needsUpdate = true;
+
+      // 2. Fine mist droplets fanning outward rapidly
+      const mp = three.mistPool;
+      for (let i = 0; i < mp.count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const speed = (3.4 + Math.random() * 5.2) * intensity;
+        const spread = (0.9 + Math.random() * 2.5) * intensity;
+        mp.positions[i * 3] = Math.cos(ang) * Math.random() * 0.12;
+        mp.positions[i * 3 + 1] = 0.04;
+        mp.positions[i * 3 + 2] = Math.sin(ang) * Math.random() * 0.12;
+        mp.velocities[i * 3] = Math.cos(ang) * spread;
+        mp.velocities[i * 3 + 1] = speed;
+        mp.velocities[i * 3 + 2] = Math.sin(ang) * spread;
+        mp.maxLife[i] = 0.65 + Math.random() * 0.85;
+        mp.life[i] = mp.maxLife[i];
+        mp.colors[i * 3] = mc.r;
+        mp.colors[i * 3 + 1] = mc.g;
+        mp.colors[i * 3 + 2] = mc.b;
+      }
+      mp.geo.attributes.color.needsUpdate = true;
+
+      // 3. Cold vapor mist plume billowing up from lip
+      const vp = three.vaporPool;
+      for (let i = 0; i < vp.count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spread = (0.25 + Math.random() * 1.15) * intensity;
+        vp.positions[i * 3] = Math.cos(ang) * 0.08;
+        vp.positions[i * 3 + 1] = Math.random() * 0.15;
+        vp.positions[i * 3 + 2] = Math.sin(ang) * 0.08;
+        vp.velocities[i * 3] = Math.cos(ang) * spread;
+        vp.velocities[i * 3 + 1] = (1.1 + Math.random() * 2.4) * intensity;
+        vp.velocities[i * 3 + 2] = Math.sin(ang) * spread;
+        vp.maxLife[i] = 0.9 + Math.random() * 1.1;
+        vp.life[i] = vp.maxLife[i];
+        vp.colors[i * 3] = 1;
+        vp.colors[i * 3 + 1] = 1;
+        vp.colors[i * 3 + 2] = 1;
+      }
+      vp.geo.attributes.color.needsUpdate = true;
+
+      // 4. Frothy foam eruption right at the bottle opening
+      const fp = three.foamPool;
+      for (let i = 0; i < fp.count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * 0.18;
+        fp.positions[i * 3] = Math.cos(ang) * rad;
+        fp.positions[i * 3 + 1] = 0.02 + Math.random() * 0.08;
+        fp.positions[i * 3 + 2] = Math.sin(ang) * rad;
+        fp.velocities[i * 3] = Math.cos(ang) * (0.45 + Math.random() * 0.85);
+        fp.velocities[i * 3 + 1] = 0.75 + Math.random() * 1.85;
+        fp.velocities[i * 3 + 2] = Math.sin(ang) * (0.45 + Math.random() * 0.85);
+        fp.maxLife[i] = 0.7 + Math.random() * 0.9;
+        fp.life[i] = fp.maxLife[i];
+        fp.colors[i * 3] = fc.r;
+        fp.colors[i * 3 + 1] = fc.g;
+        fp.colors[i * 3 + 2] = fc.b;
+      }
+      fp.geo.attributes.color.needsUpdate = true;
+
+      three.cameraShake = 0.16;
+    }
+
+    function stepPool(pool, dt, gravity, drag, wobble, continuousSpawn) {
+      let aliveCount = 0;
+      const pos = pool.positions;
+      const vel = pool.velocities;
+      for (let i = 0; i < pool.count; i++) {
+        if (pool.life[i] > 0) {
+          pool.life[i] -= dt;
+          if (pool.life[i] <= 0) {
+            pos[i * 3 + 1] = -999;
+          } else {
+            aliveCount++;
+            vel[i * 3] *= drag;
+            vel[i * 3 + 1] -= gravity * dt;
+            vel[i * 3 + 2] *= drag;
+            pos[i * 3] += vel[i * 3] * dt + (wobble ? Math.sin(pool.life[i] * 14 + i) * 0.008 : 0);
+            pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
+            pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+          }
+        } else if (continuousSpawn && Math.random() < continuousSpawn * dt) {
+          const ang = Math.random() * Math.PI * 2;
+          pos[i * 3] = Math.cos(ang) * Math.random() * 0.12;
+          pos[i * 3 + 1] = 0.0;
+          pos[i * 3 + 2] = Math.sin(ang) * Math.random() * 0.12;
+          vel[i * 3] = Math.cos(ang) * (0.12 + Math.random() * 0.28);
+          vel[i * 3 + 1] = 0.9 + Math.random() * 1.4;
+          vel[i * 3 + 2] = Math.sin(ang) * (0.12 + Math.random() * 0.28);
+          pool.maxLife[i] = 0.7 + Math.random() * 0.85;
+          pool.life[i] = pool.maxLife[i];
+          aliveCount++;
+        }
+      }
+      if (aliveCount > 0 || continuousSpawn > 0) {
+        pool.geo.attributes.position.needsUpdate = true;
+      }
+    }
+
+    function updateRaycastPointer(event) {
+      const rect = el.canvasWrap.getBoundingClientRect();
+      three.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      three.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function isHittingCap(event) {
+      if (!three.ok) return false;
+      updateRaycastPointer(event);
+      three.raycaster.setFromCamera(three.pointer, three.camera);
+      const hits = three.raycaster.intersectObject(three.capHitMesh, false);
+      return hits.length > 0;
+    }
+
+    function bindCanvasEvents() {
+      const wrap = el.canvasWrap;
+
+      wrap.addEventListener('pointerdown', (e) => {
+        three.isDragging = true;
+        three.dragMoved = false;
+        three.lastPointerX = e.clientX;
+        three.lastPointerY = e.clientY;
+        three.rotVel = 0;
+        wrap.setPointerCapture?.(e.pointerId);
+      });
+
+      wrap.addEventListener('pointermove', (e) => {
+        if (three.isDragging) {
+          const dx = e.clientX - three.lastPointerX;
+          const dy = e.clientY - three.lastPointerY;
+          if (Math.hypot(dx, dy) > 4) three.dragMoved = true;
+          three.lastPointerX = e.clientX;
+          three.lastPointerY = e.clientY;
+          three.targetRotY += dx * 0.011;
+          three.rotVel = dx * 0.008;
+          three.targetRotX = Math.max(-0.24, Math.min(0.32, three.targetRotX + dy * 0.003));
+        } else {
+          const hoveringCap = isHittingCap(e);
+          wrap.classList.toggle('cap-hover', hoveringCap);
+        }
+      });
+
+      const endDrag = (e) => {
+        if (!three.isDragging) return;
+        three.isDragging = false;
+        wrap.releasePointerCapture?.(e.pointerId);
+        // Trigger cap open/close on clean click/tap on the cap
+        if (!three.dragMoved && isHittingCap(e)) {
+          toggleCapState();
+        }
+      };
+
+      wrap.addEventListener('pointerup', endDrag);
+      wrap.addEventListener('pointercancel', () => { three.isDragging = false; });
+      wrap.addEventListener('pointerleave', () => {
+        wrap.classList.remove('cap-hover');
+      });
+    }
+
+    function handleResize() {
+      if (!three.ok) return;
+      const w = el.canvasWrap.clientWidth || 1;
+      const h = el.canvasWrap.clientHeight || 1;
+      three.camera.aspect = w / h;
+      // Pull camera back gently on narrow portrait screens so the full bottle & fizz fit cleanly
+      const isNarrow = w < 640;
+      const isTablet = w < 960;
+      three.baseCamZ = isNarrow ? 13.8 : (isTablet ? 12.8 : 11.8);
+      three.currentCamZ = three.baseCamZ;
+      three.camera.position.z = three.baseCamZ;
+      three.camera.updateProjectionMatrix();
+      three.renderer.setSize(w, h);
+    }
+
+    function animate() {
+      if (three.paused) return;
+      three.rafId = requestAnimationFrame(animate);
+      if (!three.ok) return;
+
+      const dt = Math.min(three.clock.getDelta(), 0.05);
+      const t = three.clock.elapsedTime;
+
+      // Gentle inertia & auto-drift rotation when not dragging
+      if (!three.isDragging) {
+        three.targetRotY += three.rotVel;
+        three.rotVel *= 0.92;
+        if (Math.abs(three.rotVel) < 0.0005) {
+          three.targetRotY += dt * 0.22; // calm showcase turntable spin
+        }
+        // Soft return of X tilt to flattering hero angle
+        three.targetRotX += (0.045 - three.targetRotX) * 0.03;
+      }
+
+      three.currentRotY += (three.targetRotY - three.currentRotY) * 0.14;
+      three.currentRotX += (three.targetRotX - three.currentRotX) * 0.14;
+      three.bottleBodyGroup.rotation.y = three.currentRotY;
+      three.bottleRoot.rotation.x = three.currentRotX;
+
+      // Smooth scale transition when switching bottle sizes
+      three.currentSX += (three.targetSX - three.currentSX) * 0.12;
+      three.currentSY += (three.targetSY - three.currentSY) * 0.12;
+      three.bottleRoot.scale.set(three.currentSX, three.currentSY, three.currentSX);
+
+      // Gentle idle float anchored cleanly above frosted ice pedestal
+      const floatY = Math.sin(t * 1.85) * 0.06;
+      const baseOffset = (1 - three.currentSY) * 0.35 + 0.08;
+      three.bottleRoot.position.y = baseOffset + floatY;
+      three.shadowMat.opacity = 0.56 - floatY * 0.65;
+      if (three.pedestalGroup) {
+        const pedScale = 0.88 + (three.currentSX - 0.72) * 0.78;
+        three.pedestalGroup.scale.set(pedScale, 1, pedScale);
+        three.pedestalGroup.rotation.y = -three.currentRotY * 0.35;
+      }
+
+      // Animate internal rising CO2 micro-bubbles (speed up when cap is open!)
+      const bSpeedMult = state.isCapOpen ? 3.2 : 1.0;
+      const intPos = three.internalBubbles.geometry.attributes.position.array;
+      for (let i = 0; i < three.internalData.length; i++) {
+        const d = three.internalData[i];
+        let y = intPos[i * 3 + 1] + d.speed * bSpeedMult * dt;
+        if (y > 3.44) y = 0.18 + Math.random() * 0.2;
+        intPos[i * 3 + 1] = y;
+        const maxR = y > 2.86 ? Math.max(0.28, 0.61 - (y - 2.86) * 0.45) : 0.61;
+        const rr = Math.min(d.rad, maxR);
+        intPos[i * 3] = Math.cos(d.ang + Math.sin(t * 2 + i) * 0.06) * rr;
+        intPos[i * 3 + 2] = Math.sin(d.ang + Math.sin(t * 2 + i) * 0.06) * rr;
+      }
+      three.internalBubbles.geometry.attributes.position.needsUpdate = true;
+
+      // Cap unscrew / lift / tilt-aside animation
+      three.capProgress += (three.capTarget - three.capProgress) * (three.capTarget > three.capProgress ? 0.14 : 0.16);
+      const p = three.capProgress;
+      const easeOut = 1 - Math.pow(1 - p, 3);
+
+      // Phase 1 (0 -> 0.42): rapid unscrew spin & vertical lift
+      // Phase 2 (0.42 -> 1.0): graceful arc upward-right and tilt aside
+      const phase1 = Math.min(1, p / 0.42);
+      const phase2 = Math.max(0, (p - 0.42) / 0.58);
+      const p2Smooth = phase2 * phase2 * (3 - 2 * phase2);
+
+      three.capGroup.position.set(
+        p2Smooth * 0.92,
+        4.02 + phase1 * 0.40 + p2Smooth * 0.46 + (p > 0.85 ? Math.sin(t * 3.4) * 0.04 : 0),
+        p2Smooth * 0.24
+      );
+      three.capGroup.rotation.set(
+        p2Smooth * 0.28,
+        easeOut * Math.PI * 3.8,
+        -p2Smooth * 0.68
+      );
+
+      // Smoothly dolly camera slightly back when cap is open or large 2L bottle selected
+      const desiredCamZ = three.baseCamZ + (state.isCapOpen ? 1.15 : 0) + Math.max(0, three.currentSY - 0.92) * 2.2;
+      three.currentCamZ += (desiredCamZ - three.currentCamZ) * 0.08;
+      three.camera.position.z = three.currentCamZ;
+
+      // Update Fizz Particle Pools
+      const ambientRate = state.isCapOpen ? 0.52 : 0;
+      stepPool(three.bubblePool, dt, 3.8, 0.975, true, ambientRate);
+      stepPool(three.mistPool, dt, 5.4, 0.965, false, ambientRate * 0.65);
+      stepPool(three.vaporPool, dt, -0.85, 0.955, true, ambientRate * 0.22);
+      stepPool(three.foamPool, dt, 4.6, 0.94, false, state.isCapOpen ? 0.25 : 0);
+
+      // Subtle camera punch/shake on cap pop
+      if (three.cameraShake > 0.002) {
+        three.camera.position.x = (Math.random() - 0.5) * three.cameraShake;
+        three.camera.position.y = 2.55 + (Math.random() - 0.5) * three.cameraShake * 0.7;
+        three.cameraShake *= 0.84;
+      } else {
+        three.camera.position.x *= 0.8;
+        three.camera.position.y = 2.55 + (three.camera.position.y - 2.55) * 0.8;
+      }
+
+      three.renderer.render(three.scene, three.camera);
+      updateHotspots();
+    }
+
+    /* ========================================================================
+       7. UI RENDERING & STATE SYNCHRONIZATION
+       ======================================================================== */
+    function applyThemeVariables(product) {
+      const root = document.documentElement.style;
+      const t = product.theme;
+      root.setProperty('--bg', t.bg);
+      root.setProperty('--accent', t.accent);
+      root.setProperty('--accent-text', t.accentText || t.accent);
+      root.setProperty('--secondary', t.secondary);
+      root.setProperty('--pill-ink', t.pillInk || '#FFFFFF');
+      root.setProperty('--secondary-ink', t.secondaryInk || '#FFFFFF');
+      root.setProperty('--halo-1', t.halo1);
+      root.setProperty('--halo-2', t.halo2);
+    }
+
+    function renderProductNav() {
+      el.productNav.innerHTML = PRODUCTS.map((p, idx) => `
+        <button
+          type="button"
+          class="nav-pill ${idx === state.productIndex ? 'active' : ''}"
+          data-index="${idx}"
+          aria-pressed="${idx === state.productIndex}"
+        >
+          <span class="nav-dot" style="background:${p.theme.swatchGrad};"></span>
+          <span>${p.shortLabel}</span>
+          ${p.lockedTo200 ? '<span class="nav-pill-tag">₹20 POP</span>' : ''}
+        </button>
+      `).join('');
+
+      el.productNav.querySelectorAll('.nav-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectProduct(Number(btn.dataset.index));
+        });
+      });
+    }
+
+    function renderSizeStrip() {
+      const product = getActiveProduct();
+      const activeSize = getActiveSize();
+
+      el.sizeStrip.innerHTML = STANDARD_SIZES.map((s) => {
+        const isLockedOut = product.lockedTo200 && s.id !== '200ml';
+        const displayPrice = product.lockedTo200 && s.id === '200ml' ? 20 : s.price;
+        const isSelected = activeSize.id === s.id;
+        return `
+          <button
+            type="button"
+            role="radio"
+            aria-checked="${isSelected}"
+            class="size-pill ${isSelected ? 'active' : ''}"
+            data-size-id="${s.id}"
+            ${isLockedOut ? 'disabled title="Campa POP is exclusively available in 200 ml ₹20"' : ''}
+          >
+            <span class="size-vol">${s.label}</span>
+            <span class="size-mrp">₹${displayPrice}</span>
+          </button>
+        `;
+      }).join('');
+
+      el.sizeLockNote.innerHTML = product.lockedTo200
+        ? '🔒 Campa POP prebiotic range is exclusively in 200 ml ₹20'
+        : '';
+
+      el.sizeStrip.querySelectorAll('.size-pill:not(:disabled)').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.sizeId = btn.dataset.sizeId;
+          syncUI(false);
+        });
+      });
+    }
+
+    function renderStageProgress() {
+      el.stageProgress.innerHTML = PRODUCTS.map((p, idx) =>
+        `<span class="progress-dot ${idx === state.productIndex ? 'active' : ''}" title="${p.name}"></span>`
+      ).join('');
+    }
+
+    function renderProductsGrid() {
+      el.productsGrid.innerHTML = PRODUCTS.map((p, idx) => {
+        const priceRange = p.lockedTo200 ? '200 ml • ₹20' : '200 ml – 2 L • ₹10–₹80';
+        return `
+          <article class="product-card ${idx === state.productIndex ? 'active-card' : ''}" data-index="${idx}" tabindex="0" role="button" aria-label="View ${p.name} in 3D">
+            <div class="product-card-top">
+              <div class="product-swatch" style="background:${p.theme.swatchGrad};">C</div>
+              <span class="product-badge">${p.badge}</span>
+            </div>
+            <h3>${p.name}</h3>
+            <p class="product-card-tagline">${p.tagline}</p>
+            <p class="product-card-desc">${p.description}</p>
+            <div class="product-card-foot">
+              <span style="color:var(--text-muted);">${priceRange}</span>
+              <span class="product-card-cta">View in 3D →</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      el.productsGrid.querySelectorAll('.product-card').forEach((card) => {
+        const pick = () => {
+          selectProduct(Number(card.dataset.index));
+          document.getElementById('top').scrollIntoView({ behavior: 'smooth' });
+        };
+        card.addEventListener('click', pick);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            pick();
+          }
+        });
+      });
+    }
+
+    function syncUI(resetCap = true) {
+      const product = getActiveProduct();
+      const size = getActiveSize();
+
+      if (resetCap && state.isCapOpen) {
+        state.isCapOpen = false;
+        three.capTarget = 0;
+      }
+
+      applyThemeVariables(product);
+
+      el.flavorCategory.textContent = product.category;
+      el.flavorTitle.textContent = product.name;
+      el.flavorTagline.textContent = product.tagline;
+      el.watermarkText.textContent = product.labelFlavor;
+      el.quickSpecText.innerHTML = `<strong>${size.label}</strong> PET • ₹${size.price}`;
+
+      el.labelMiniChips.innerHTML = product.highlights
+        .map((h) => `<span class="mini-chip">${h}</span>`)
+        .join('');
+      el.labelTagSummary.textContent = `Nutrition scaled for ${size.label} (${size.ml} ml). Tap to view ingredients, FSSAI & helpline.`;
+
+      const pricing = getPackPricing(size, state.packType);
+      el.packSingleBtn.classList.toggle('active', state.packType === 'single');
+      el.packCaseBtn.classList.toggle('active', state.packType === 'case24');
+      el.priceMrpLabel.textContent = state.packType === 'case24' ? 'Bulk Saver (24×)' : 'Live MRP';
+      el.priceBadgeValue.innerHTML = state.packType === 'case24'
+        ? `₹${pricing.unitPrice}<span class="price-strike">₹${pricing.fullPrice}</span><span>• ${size.label}</span>`
+        : `₹${pricing.unitPrice}<span>• ${size.label}</span>`;
+      if (state.packType === 'case24') {
+        el.priceSavingsLine.hidden = false;
+        el.priceSavingsLine.textContent = `Bulk Saver! Save ₹${pricing.savings} (~15% off) per case`;
+      } else {
+        el.priceSavingsLine.hidden = true;
+      }
+      el.qtyVal.textContent = state.qty;
+      el.hotspotBaseText.textContent = `100% Recyclable PET • Pack Size: ${size.label}`;
+
+      el.capToggleBtn.classList.toggle('is-open', state.isCapOpen);
+      el.capToggleBtn.setAttribute('aria-pressed', String(state.isCapOpen));
+      el.capToggleText.textContent = state.isCapOpen ? 'Close Cap' : 'Open Cap';
+      el.hotspotPopBtn.textContent = state.isCapOpen ? 'Close Cap ↘' : 'Pop Cap ↗';
+
+      renderProductNav();
+      renderSizeStrip();
+      renderStageProgress();
+      renderProductsGrid();
+      applyProductTo3D(product, size, false);
+
+      // Keep active pill centered horizontally inside nav without scrolling the page vertically
+      const activePill = el.productNav.querySelector('.nav-pill.active');
+      if (activePill && el.productNav.scrollWidth > el.productNav.clientWidth) {
+        const navRect = el.productNav.getBoundingClientRect();
+        const pillRect = activePill.getBoundingClientRect();
+        const targetLeft = el.productNav.scrollLeft + (pillRect.left - navRect.left) - (navRect.width - pillRect.width) / 2;
+        el.productNav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      }
+    }
+
+    function selectProduct(idx) {
+      state.productIndex = (idx + PRODUCTS.length) % PRODUCTS.length;
+      const product = getActiveProduct();
+      if (product.lockedTo200) {
+        state.sizeId = '200ml';
+      } else if (!STANDARD_SIZES.some((s) => s.id === state.sizeId)) {
+        state.sizeId = '500ml';
+      }
+      state.qty = 1;
+      // Add a pleasing spin impulse when switching products
+      three.rotVel = 0.055;
+      syncUI(true);
+    }
+
+    function toggleCapState() {
+      state.isCapOpen = !state.isCapOpen;
+      three.capTarget = state.isCapOpen ? 1 : 0;
+
+      el.capToggleBtn.classList.toggle('is-open', state.isCapOpen);
+      el.capToggleBtn.setAttribute('aria-pressed', String(state.isCapOpen));
+      el.capToggleText.textContent = state.isCapOpen ? 'Close Cap' : 'Open Cap';
+      el.hotspotPopBtn.textContent = state.isCapOpen ? 'Close Cap ↘' : 'Pop Cap ↗';
+
+      playFizzSound(state.isCapOpen);
+      if (state.isCapOpen) {
+        launchFizzBurst(1.08);
+        showToast(`Pop! Fresh fizz burst from ${getActiveProduct().name}`);
+      } else {
+        showToast('Cap resealed — click anytime to replay!');
+      }
+    }
+
+    /* ========================================================================
+       8. CART MANAGEMENT, BULK CASES & DEMO CHECKOUT
+       ======================================================================== */
+    function addToCart(openDrawerAfter = false) {
+      const product = getActiveProduct();
+      const size = getActiveSize();
+      const packType = state.packType;
+      const pricing = getPackPricing(size, packType);
+      const key = `${product.id}_${size.id}_${packType}`;
+      const existing = state.cart.find((item) => item.key === key);
+
+      if (existing) {
+        existing.qty += state.qty;
+      } else {
+        state.cart.push({
+          key,
+          productId: product.id,
+          name: product.name,
+          sizeId: size.id,
+          sizeLabel: size.label,
+          packType,
+          packLabel: pricing.label,
+          price: pricing.unitPrice,
+          fullUnitPrice: pricing.fullPrice,
+          qty: state.qty,
+          swatchGrad: product.theme.swatchGrad
+        });
+      }
+
+      saveCart();
+      renderCart();
+
+      el.cartCount.classList.remove('bump');
+      void el.cartCount.offsetWidth;
+      el.cartCount.classList.add('bump');
+
+      const unitWord = packType === 'case24' ? 'case' : 'bottle';
+      showToast(`Added ${state.qty} ${unitWord}${state.qty > 1 ? 's' : ''} of ${product.name} (${size.label})`);
+      state.qty = 1;
+      el.qtyVal.textContent = 1;
+
+      if (openDrawerAfter) openCartDrawer();
+    }
+
+    function renderCart() {
+      const totalItems = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalPrice = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+      el.cartCount.textContent = totalItems;
+      el.cartTotalQty.textContent = totalItems;
+      el.cartTotalPrice.textContent = `₹${totalPrice}`;
+      el.checkoutBtn.disabled = state.cart.length === 0;
+
+      if (state.cart.length === 0) {
+        el.cartItemsContainer.innerHTML = `
+          <div class="cart-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            <p style="font-weight:700;color:var(--text);margin-bottom:4px;">Your cart is empty</p>
+            <p style="font-size:0.8rem;">Pick a chilled Campa flavor, bottle size, or bulk case to add it here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      el.cartItemsContainer.innerHTML = state.cart.map((item) => {
+        const isCase = item.packType === 'case24';
+        return `
+        <div class="cart-item">
+          <div class="cart-item-swatch" style="background:${item.swatchGrad};">${isCase ? '24×' : 'C'}</div>
+          <div class="cart-item-info">
+            <div class="cart-item-name">${item.name}${isCase ? '<span class="cart-pack-badge">Case of 24</span>' : ''}</div>
+            <div class="cart-item-meta">${item.sizeLabel} • ₹${item.price} ${isCase ? '/ case' : 'each'}</div>
+            <div class="cart-item-controls">
+              <div class="qty-control">
+                <button type="button" class="qty-btn cart-dec" data-key="${item.key}" aria-label="Decrease quantity">−</button>
+                <span class="qty-val">${item.qty}</span>
+                <button type="button" class="qty-btn cart-inc" data-key="${item.key}" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="cart-item-price">
+            ₹${item.price * item.qty}
+            <br />
+            <button type="button" class="remove-btn cart-rem" data-key="${item.key}">Remove</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      el.cartItemsContainer.querySelectorAll('.cart-inc').forEach((b) => {
+        b.addEventListener('click', () => updateCartQty(b.dataset.key, 1));
+      });
+      el.cartItemsContainer.querySelectorAll('.cart-dec').forEach((b) => {
+        b.addEventListener('click', () => updateCartQty(b.dataset.key, -1));
+      });
+      el.cartItemsContainer.querySelectorAll('.cart-rem').forEach((b) => {
+        b.addEventListener('click', () => removeCartItem(b.dataset.key));
+      });
+    }
+
+    function updateCartQty(key, delta) {
+      const item = state.cart.find((i) => i.key === key);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
+        state.cart = state.cart.filter((i) => i.key !== key);
+      }
+      saveCart();
+      renderCart();
+    }
+
+    function removeCartItem(key) {
+      state.cart = state.cart.filter((i) => i.key !== key);
+      saveCart();
+      renderCart();
+    }
+
+    function openCartDrawer() {
+      el.cartDrawer.classList.add('open');
+      el.cartBackdrop.classList.add('open');
+      el.cartDrawer.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeCartDrawer() {
+      el.cartDrawer.classList.remove('open');
+      el.cartBackdrop.classList.remove('open');
+      el.cartDrawer.setAttribute('aria-hidden', 'true');
+    }
+
+    /* ========================================================================
+       9. MODALS (NUTRITION LABEL & LEGAL INFO)
+       ======================================================================== */
+    function fmtVal(val, decimals = 1) {
+      return Number.isInteger(val) ? String(val) : val.toFixed(decimals);
+    }
+
+    function openLabelModal() {
+      const product = getActiveProduct();
+      const size = getActiveSize();
+      const n = product.nutritionPer100ml;
+      const mult = size.ml / 100;
+
+      el.modalTitle.textContent = `${product.name} — Label Info`;
+      el.modalSubtitle.textContent = `Nutrition Facts scaled for ${size.label} (${size.ml} ml) • MRP ₹${size.price}`;
+
+      el.modalBody.innerHTML = `
+        <div class="nutrition-box">
+          <div class="nutrition-box-title">
+            <span>Nutrition Facts</span>
+            <span style="font-size:0.86rem;font-family:var(--font-sans);font-weight:700;color:var(--accent-text);">Pack: ${size.label}</span>
+          </div>
+          <table class="nutrition-table">
+            <thead>
+              <tr>
+                <th>Nutrient (Approx.)</th>
+                <th>Per 100 ml</th>
+                <th>Per Bottle (${size.label})</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Energy</strong></td>
+                <td>${fmtVal(n.energy, 0)} kcal</td>
+                <td><strong>${fmtVal(n.energy * mult, 0)} kcal</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Carbohydrates</strong></td>
+                <td>${fmtVal(n.carbs)} g</td>
+                <td><strong>${fmtVal(n.carbs * mult)} g</strong></td>
+              </tr>
+              <tr>
+                <td class="nutrition-sub">Total Sugars</td>
+                <td>${fmtVal(n.totalSugars)} g</td>
+                <td>${fmtVal(n.totalSugars * mult)} g</td>
+              </tr>
+              <tr>
+                <td class="nutrition-sub">Added Sugars</td>
+                <td>${fmtVal(n.addedSugars)} g</td>
+                <td>${fmtVal(n.addedSugars * mult)} g</td>
+              </tr>
+              <tr>
+                <td><strong>Total Fat</strong></td>
+                <td>${fmtVal(n.totalFat)} g</td>
+                <td><strong>${fmtVal(n.totalFat * mult)} g</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Protein</strong></td>
+                <td>${fmtVal(n.protein)} g</td>
+                <td><strong>${fmtVal(n.protein * mult)} g</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Sodium</strong></td>
+                <td>${fmtVal(n.sodium, 0)} mg</td>
+                <td><strong>${fmtVal(n.sodium * mult, 0)} mg</strong></td>
+              </tr>
+              ${n.extraLabel ? `
+              <tr>
+                <td><strong style="color:var(--accent-text);">${n.extraLabel}</strong></td>
+                <td>${fmtVal(n.extraValue)} ${n.extraUnit}</td>
+                <td><strong style="color:var(--accent-text);">${fmtVal(n.extraValue * mult)} ${n.extraUnit}</strong></td>
+              </tr>` : ''}
+            </tbody>
+          </table>
+          <p style="font-size:0.72rem;color:var(--text-muted);margin-top:8px;">
+            Values scale dynamically by bottle volume (${size.ml} ml). Sample/illustrative label data for portfolio demonstration.
+          </p>
+        </div>
+
+        <div>
+          <h4>Ingredients</h4>
+          <p>${product.ingredients}</p>
+        </div>
+
+        <div>
+          <h4>Advisory Notice</h4>
+          <p>${product.disclaimer}</p>
+        </div>
+
+        <div class="fssai-card">
+          <div>
+            <strong>Marketed By</strong>
+            Reliance Consumer Products Ltd.<br />Mumbai, India
+          </div>
+          <div>
+            <strong>FSSAI License No.</strong>
+            10023022000XXX<br />(Illustrative showcase info)
+          </div>
+          <div>
+            <strong>Consumer Care Helpline</strong>
+            <span style="color:var(--accent-text);font-weight:800;">022-6964-7321</span><br />
+            The Great Indian Taste
+          </div>
+          <div>
+            <strong>MRP &amp; Pack Size</strong>
+            ₹${size.price} (Incl. of all taxes)<br />Net Qty: ${size.label}
+          </div>
+        </div>
+      `;
+
+      openModal();
+    }
+
+    function openLegalModal(key) {
+      const entry = LEGAL_CONTENT[key];
+      if (!entry) return;
+      el.modalTitle.textContent = entry.title;
+      el.modalSubtitle.textContent = entry.subtitle;
+      el.modalBody.innerHTML = entry.html;
+      openModal();
+    }
+
+    function openModal() {
+      el.modalBackdrop.classList.add('open');
+      el.modalBackdrop.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal() {
+      el.modalBackdrop.classList.remove('open');
+      el.modalBackdrop.setAttribute('aria-hidden', 'true');
+    }
+
+    function showToast(msg) {
+      const node = document.createElement('div');
+      node.className = 'toast';
+      node.textContent = msg;
+      el.toastContainer.appendChild(node);
+      setTimeout(() => {
+        node.style.opacity = '0';
+        node.style.transform = 'translateY(8px)';
+        node.style.transition = 'all 0.25s ease';
+        setTimeout(() => node.remove(), 260);
+      }, 2500);
+    }
+
+    /* ========================================================================
+       10. EVENT BINDINGS & INIT
+       ======================================================================== */
+    el.prevBtn.addEventListener('click', () => selectProduct(state.productIndex - 1));
+    el.nextBtn.addEventListener('click', () => selectProduct(state.productIndex + 1));
+
+    el.capToggleBtn.addEventListener('click', toggleCapState);
+
+    el.soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      el.soundIconOn.style.display = state.soundEnabled ? 'block' : 'none';
+      el.soundIconOff.style.display = state.soundEnabled ? 'none' : 'block';
+      showToast(state.soundEnabled ? 'Fizz sound enabled' : 'Fizz sound muted');
+    });
+
+    el.qtyMinus.addEventListener('click', () => {
+      state.qty = Math.max(1, state.qty - 1);
+      el.qtyVal.textContent = state.qty;
+    });
+    el.qtyPlus.addEventListener('click', () => {
+      state.qty = Math.min(24, state.qty + 1);
+      el.qtyVal.textContent = state.qty;
+    });
+
+    el.addToCartBtn.addEventListener('click', () => addToCart(false));
+    el.buyNowBtn.addEventListener('click', () => {
+      const product = getActiveProduct();
+      const size = getActiveSize();
+      const pricing = getPackPricing(size, state.packType);
+      const buyNowItems = [{
+        name: product.name,
+        sizeLabel: size.label,
+        packType: state.packType,
+        price: pricing.unitPrice,
+        fullUnitPrice: pricing.fullPrice,
+        qty: state.qty
+      }];
+      openCheckoutModal(buyNowItems, false);
+    });
+
+    el.packSingleBtn.addEventListener('click', () => {
+      state.packType = 'single';
+      syncUI(false);
+    });
+    el.packCaseBtn.addEventListener('click', () => {
+      state.packType = 'case24';
+      syncUI(false);
+    });
+
+    // 3D Hotspot interactions
+    function closeAllHotspots() {
+      state.activeHotspot = null;
+      el.hotspotCap.classList.remove('open');
+      el.hotspotBase.classList.remove('open');
+      el.hotspotCap.querySelector('.hotspot-pin').setAttribute('aria-expanded', 'false');
+      el.hotspotBase.querySelector('.hotspot-pin').setAttribute('aria-expanded', 'false');
+    }
+
+    el.hotspotCap.querySelector('.hotspot-pin').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !el.hotspotCap.classList.contains('open');
+      closeAllHotspots();
+      if (willOpen) {
+        state.activeHotspot = 'cap';
+        el.hotspotCap.classList.add('open');
+        e.currentTarget.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    el.hotspotPopBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCapState();
+      closeAllHotspots();
+    });
+
+    el.hotspotLabel.querySelector('.hotspot-pin').addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeAllHotspots();
+      openLabelModal();
+    });
+
+    el.hotspotBase.querySelector('.hotspot-pin').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !el.hotspotBase.classList.contains('open');
+      closeAllHotspots();
+      if (willOpen) {
+        state.activeHotspot = 'base';
+        el.hotspotBase.classList.add('open');
+        e.currentTarget.setAttribute('aria-expanded', 'true');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.hotspot')) closeAllHotspots();
+    });
+
+    el.openLabelModalBtn.addEventListener('click', openLabelModal);
+    el.closeModalBtn.addEventListener('click', closeModal);
+    el.modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === el.modalBackdrop) closeModal();
+    });
+
+    el.openCartBtn.addEventListener('click', openCartDrawer);
+    el.closeCartBtn.addEventListener('click', closeCartDrawer);
+    el.cartBackdrop.addEventListener('click', closeCartDrawer);
+
+    function openCheckoutModal(items, clearCartOnConfirm) {
+      if (!items.length) return;
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const savings = items.reduce((s, i) => s + Math.max(0, (i.fullUnitPrice || i.price) - i.price) * i.qty, 0);
+      const totalBottles = items.reduce((s, i) => s + i.qty * (i.packType === 'case24' ? CASE_QTY : 1), 0);
+
+      el.modalTitle.textContent = 'Demo Checkout';
+      el.modalSubtitle.textContent = 'Itemized summary • Simulated storefront order';
+
+      const recentHtml = state.orders.length
+        ? `<div class="recent-orders-box">
+            <h4 style="margin-bottom:6px;">Recent Demo Orders (Saved Locally)</h4>
+            ${state.orders.slice(0, 3).map((o) => `
+              <div class="recent-order-row">
+                <span><strong>${o.id}</strong> • ${o.city}</span>
+                <span style="font-weight:800;color:var(--accent-text);">₹${o.total}</span>
+              </div>
+            `).join('')}
+          </div>`
+        : '';
+
+      el.modalBody.innerHTML = `
+        <table class="checkout-summary-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Pack</th>
+              <th>Qty</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map((i) => `
+              <tr>
+                <td><strong>${i.name}</strong><br /><span style="font-size:0.74rem;color:var(--text-muted);">${i.sizeLabel}</span></td>
+                <td>${i.packType === 'case24' ? 'Case of 24' : 'Single'}</td>
+                <td>${i.qty}</td>
+                <td><strong>₹${i.price * i.qty}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="fssai-card" style="grid-template-columns:1fr 1fr;">
+          <div>
+            <strong>Total Bottles</strong>
+            ${totalBottles} bottle${totalBottles === 1 ? '' : 's'}
+          </div>
+          <div>
+            <strong>Grand Total</strong>
+            <span style="font-size:1.1rem;font-weight:900;color:var(--accent-text);">₹${subtotal}</span>
+            ${savings > 0 ? `<br /><span style="color:#15803D;font-weight:700;font-size:0.72rem;">You save ₹${savings} (Bulk)</span>` : ''}
+          </div>
+        </div>
+
+        <form id="demo-checkout-form" novalidate style="display:flex;flex-direction:column;gap:12px;">
+          <div class="checkout-field">
+            <label for="delivery-city-input">Delivery City *</label>
+            <input id="delivery-city-input" class="checkout-input" type="text" placeholder="e.g., Mumbai" maxlength="60" required />
+            <div class="city-chips">
+              ${['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Pune', 'Chennai'].map((city) =>
+                `<button type="button" class="city-chip" data-city="${city}">${city}</button>`
+              ).join('')}
+            </div>
+            <div class="checkout-error" id="checkout-error"></div>
+          </div>
+          <button type="submit" class="checkout-btn">Confirm Demo Order • ₹${subtotal}</button>
+        </form>
+        ${recentHtml}
+      `;
+
+      el.modalBody.querySelectorAll('.city-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const inp = document.getElementById('delivery-city-input');
+          inp.value = chip.dataset.city;
+          document.getElementById('checkout-error').textContent = '';
+        });
+      });
+
+      document.getElementById('demo-checkout-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const city = document.getElementById('delivery-city-input').value.trim();
+        if (!city) {
+          document.getElementById('checkout-error').textContent = 'Please enter or select a delivery city.';
+          return;
+        }
+
+        const rand = Math.floor(100000 + Math.random() * 900000);
+        const orderId = `CMP-2026-${rand}`;
+        const orderRecord = {
+          id: orderId,
+          city,
+          total: subtotal,
+          savings,
+          bottles: totalBottles,
+          timestamp: new Date().toLocaleString('en-IN')
+        };
+        state.orders.unshift(orderRecord);
+        saveOrders();
+
+        if (clearCartOnConfirm) {
+          state.cart = [];
+          saveCart();
+          renderCart();
+        } else {
+          state.qty = 1;
+          el.qtyVal.textContent = 1;
+        }
+
+        el.modalTitle.textContent = 'Order Confirmed (Demo)';
+        el.modalSubtitle.textContent = 'Saved locally in your browser via localStorage';
+        el.modalBody.innerHTML = `
+          <div class="order-id-banner">
+            <div style="font-size:0.74rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold-dark);">Order Confirmation ID</div>
+            <div class="order-id-code">${orderId}</div>
+          </div>
+          <p style="font-size:0.94rem;color:var(--text);">
+            Simulated delivery to <strong>${city}</strong> — <strong>${totalBottles} bottle${totalBottles === 1 ? '' : 's'}</strong> totaling <strong style="color:var(--accent-text);">₹${subtotal}</strong>${savings > 0 ? ` (saved ₹${savings})` : ''}.
+          </p>
+          <p>No real payment was charged. This is a fan-made interactive 3D showcase highlighting Campa’s heritage, dynamic flavors, and value pricing across India.</p>
+          <div class="fssai-card">
+            <div><strong>Timestamp</strong>${orderRecord.timestamp}</div>
+            <div><strong>Customer Helpline</strong><span style="color:var(--accent-text);font-weight:800;">022-6964-7321</span></div>
+          </div>
+        `;
+      });
+
+      openModal();
+    }
+
+    el.checkoutBtn.addEventListener('click', () => {
+      closeCartDrawer();
+      openCheckoutModal([...state.cart], true);
+    });
+
+    document.querySelectorAll('.footer-link-btn[data-legal]').forEach((btn) => {
+      btn.addEventListener('click', () => openLegalModal(btn.dataset.legal));
+    });
+
+    // Keyboard shortcuts: Escape closes modals/drawer, Left/Right cycles flavors
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        closeCartDrawer();
+      } else if (
+        !el.modalBackdrop.classList.contains('open') &&
+        !el.cartDrawer.classList.contains('open')
+      ) {
+        if (e.key === 'ArrowLeft') selectProduct(state.productIndex - 1);
+        if (e.key === 'ArrowRight') selectProduct(state.productIndex + 1);
+      }
+    });
+
+    // Initialize App
+    renderCart();
+    syncUI(false);
+    initThree();
+  </script>
+</body>
+</html>
