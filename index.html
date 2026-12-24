@@ -2289,6 +2289,344 @@
         height: 24px;
       }
     }
+
+    /* ==========================================================================
+       8. STAGE MODE TOGGLE (3D MODEL | REAL PHOTO) & REAL PHOTO TILT STAGE
+       ========================================================================== */
+    .view-mode-toggle {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .view-mode-btn {
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.73rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      transition: all 0.24s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .view-mode-btn:hover {
+      color: var(--text);
+    }
+
+    .view-mode-btn.active {
+      background: var(--accent);
+      color: var(--pill-ink);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    /* Real Photo 3D Perspective Tilt Stage */
+    .real-photo-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.95);
+      transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+      touch-action: none;
+    }
+
+    .real-photo-stage.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .photo-tilt-card {
+      position: relative;
+      width: min(310px, 60vw);
+      height: min(400px, 64%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      transition: transform 0.14s ease-out;
+      will-change: transform;
+      cursor: grab;
+    }
+
+    .photo-tilt-card:active {
+      cursor: grabbing;
+    }
+
+    .photo-tilt-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 28px 34px rgba(28, 22, 43, 0.24));
+      transform: translateZ(34px);
+      pointer-events: none;
+    }
+
+    /* Subtle frosted condensation sheen gliding across real photo */
+    .photo-sheen {
+      position: absolute;
+      inset: 8%;
+      border-radius: 36px;
+      pointer-events: none;
+      background: linear-gradient(125deg, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.28) 48%, rgba(255, 255, 255, 0) 68%);
+      background-size: 220% 220%;
+      mix-blend-mode: soft-light;
+      opacity: 0.72;
+      animation: sheenDrift 5.5s ease-in-out infinite;
+    }
+
+    @keyframes sheenDrift {
+      0%, 100% { background-position: 0% 20%; }
+      50% { background-position: 100% 80%; }
+    }
+
+    /* Fallback styled card when local ./assets/*.png is not yet present */
+    .photo-fallback-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 220px;
+      height: 310px;
+      border-radius: 32px;
+      padding: 20px;
+      color: #ffffff;
+      text-align: center;
+      box-shadow: 0 26px 44px rgba(28, 22, 43, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transform: translateZ(30px);
+    }
+
+    .photo-fallback-card.is-can {
+      width: 176px;
+      height: 290px;
+      border-radius: 22px;
+    }
+
+    .photo-fallback-brand {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      font-size: 2.5rem;
+      line-height: 0.9;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .photo-fallback-name {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.95;
+    }
+
+    .photo-fallback-path {
+      font-family: monospace;
+      font-size: 0.62rem;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      word-break: break-all;
+      line-height: 1.35;
+    }
+
+    /* Frosted CSS ice pedestal beneath real photo */
+    .photo-pedestal {
+      width: min(290px, 64vw);
+      height: 44px;
+      margin-top: -12px;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(28, 22, 43, 0.24) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(240, 236, 248, 0.72));
+      border: 1.5px solid rgba(212, 166, 74, 0.55);
+      box-shadow: 0 18px 34px rgba(28, 22, 43, 0.14), inset 0 2px 6px rgba(255, 255, 255, 0.95);
+      pointer-events: none;
+    }
+
+    /* Hide WebGL + hotspots smoothly in Real Photo mode */
+    .stage-container.mode-photo #bottle-canvas-wrap,
+    .stage-container.mode-photo .hotspots-layer,
+    .stage-container.mode-photo .stage-bottom-center {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    #bottle-canvas-wrap,
+    .hotspots-layer,
+    .stage-bottom-center {
+      transition: opacity 0.35s ease;
+    }
+
+    /* Real Product Thumbnails (header pills, grid cards, cart, checkout) */
+    .nav-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(28, 22, 43, 0.10);
+    }
+
+    .nav-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 1px;
+    }
+
+    .thumb-fallback {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(28, 22, 43, 0.35);
+    }
+
+    .product-thumb-wrap {
+      width: 58px;
+      height: 68px;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      padding: 4px;
+    }
+
+    .product-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(28, 22, 43, 0.18));
+      transition: transform 0.25s ease;
+    }
+
+    .product-card:hover .product-thumb-wrap img {
+      transform: scale(1.08) rotate(-3deg);
+    }
+
+    .product-thumb-wrap .thumb-fallback {
+      border-radius: 10px;
+      font-size: 1.35rem;
+    }
+
+    .cart-thumb-wrap {
+      width: 48px;
+      height: 58px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      padding: 3px;
+    }
+
+    .cart-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .cart-thumb-wrap .thumb-fallback {
+      border-radius: 9px;
+      font-size: 0.9rem;
+    }
+
+    .checkout-thumb {
+      width: 34px;
+      height: 40px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: inline-grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      padding: 2px;
+    }
+
+    .checkout-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .checkout-thumb .thumb-fallback {
+      border-radius: 6px;
+      font-size: 0.72rem;
+    }
+
+    .checkout-item-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .form-chip {
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+      background: rgba(28, 22, 43, 0.08);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 960px) {
+      .view-mode-toggle {
+        top: 12px;
+      }
+      .view-mode-btn {
+        padding: 6px 11px;
+        font-size: 0.68rem;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .view-mode-toggle {
+        top: 52px;
+      }
+      .photo-tilt-card {
+        height: 58%;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2349,25 +2687,45 @@
           <span class="loader-text">Chilling your 3D bottle…</span>
         </div>
 
-        <!-- Soft flavor-reactive radial halo glow behind bottle -->
+        <!-- Soft flavor-reactive radial halo glow behind bottle/can -->
         <div class="stage-halo" id="stage-halo" aria-hidden="true"></div>
+
+        <!-- Stage View Mode Toggle: 3D Model | Real Photo -->
+        <div class="view-mode-toggle" role="tablist" aria-label="Stage view mode">
+          <button type="button" class="view-mode-btn active" id="mode-3d-btn" role="tab" aria-selected="true">3D Model</button>
+          <button type="button" class="view-mode-btn" id="mode-photo-btn" role="tab" aria-selected="false">Real Photo</button>
+        </div>
 
         <!-- Giant subtle watermark -->
         <div class="stage-watermark" aria-hidden="true">
           <span id="stage-watermark-text">CAMPA</span>
         </div>
 
+        <!-- Real Photo 3D Tilt Stage -->
+        <div class="real-photo-stage" id="real-photo-stage" aria-hidden="true">
+          <div class="photo-tilt-card" id="photo-tilt-card">
+            <img class="photo-tilt-img" id="photo-tilt-img" src="./assets/campa-cola.png" alt="Campa Cola" />
+            <div class="photo-fallback-card" id="photo-fallback-card">
+              <div class="photo-fallback-brand">CAMPA</div>
+              <div class="photo-fallback-name" id="photo-fallback-name">Campa Cola</div>
+              <div class="photo-fallback-path" id="photo-fallback-path">Place PNG at ./assets/campa-cola.png</div>
+            </div>
+            <div class="photo-sheen" aria-hidden="true"></div>
+          </div>
+          <div class="photo-pedestal" aria-hidden="true"></div>
+        </div>
+
         <!-- 3D WebGL viewport -->
-        <div id="bottle-canvas-wrap" aria-label="Interactive 3D Campa bottle. Drag to rotate, click the cap to open."></div>
+        <div id="bottle-canvas-wrap" aria-label="Interactive 3D Campa bottle or can. Drag to rotate, click cap or pull-tab to open."></div>
 
         <!-- Interactive 3D-projected Hotspot Pins -->
-        <div class="hotspots-layer" id="hotspots-layer" aria-label="Bottle inspection hotspots">
+        <div class="hotspots-layer" id="hotspots-layer" aria-label="Product inspection hotspots">
           <div class="hotspot" id="hotspot-cap" data-hotspot="cap">
-            <button type="button" class="hotspot-pin" aria-label="Inspect bottle cap" aria-expanded="false">1</button>
+            <button type="button" class="hotspot-pin" aria-label="Inspect cap or pull-tab" aria-expanded="false">1</button>
             <div class="hotspot-tooltip" role="tooltip">
-              <strong>Seal &amp; Fizz Cap</strong>
-              <span>High-Fizz Carbonation — Click to Unscrew</span><br />
-              <button type="button" class="hotspot-action" id="hotspot-pop-btn">Pop Cap ↗</button>
+              <strong id="hotspot-cap-title">Seal &amp; Fizz Cap</strong>
+              <span id="hotspot-cap-text">High-Fizz Carbonation — Click to Open</span><br />
+              <button type="button" class="hotspot-action" id="hotspot-pop-btn">Open Cap ↗</button>
             </div>
           </div>
 
@@ -2380,9 +2738,9 @@
           </div>
 
           <div class="hotspot" id="hotspot-base" data-hotspot="base">
-            <button type="button" class="hotspot-pin" aria-label="Inspect PET base and pack size" aria-expanded="false">3</button>
+            <button type="button" class="hotspot-pin" aria-label="Inspect base and pack size" aria-expanded="false">3</button>
             <div class="hotspot-tooltip" role="tooltip">
-              <strong>Eco PET Base</strong>
+              <strong id="hotspot-base-title">Eco PET Base</strong>
               <span id="hotspot-base-text">100% Recyclable PET • Pack Size: 500 ml</span>
             </div>
           </div>
@@ -2532,9 +2890,9 @@
 
           <article class="timeline-card">
             <div class="timeline-year">2023–2026</div>
-            <h3 class="timeline-heading">Electrolytes, Energy &amp; Prebiotic POP</h3>
+            <h3 class="timeline-heading">Energy, Masala &amp; Sleek Cans</h3>
             <p class="timeline-text">
-              Expanded into high-growth beverage segments with Campa Cricket (electrolytes), Campa Power-Up energy boost, and the new ₹20 prebiotic Campa POP range — Jeera Twist and Lemony Twist.
+              Expanded across India with Campa Energy Gold Boost (PET &amp; Can), Extra Neon Boost, Extra Power Up, Jeera Up Masala, Cola Zero Sugar, and Lemon cans.
             </p>
           </article>
         </div>
@@ -2544,9 +2902,9 @@
       <div id="lineup">
         <div class="section-head">
           <span class="section-eyebrow">Complete Portfolio</span>
-          <h2 class="section-title">Seven Bold Flavors. One Icon.</h2>
+          <h2 class="section-title">Nine Bold Packs. One Icon.</h2>
           <p class="section-sub">
-            Click any product card below to load its interactive 3D bottle, custom label texture, nutrition facts, and fizz animation above.
+            Switch between <strong>PET Bottles</strong> and <strong>Sleek Aluminum Cans</strong> — click any card below to inspect it in interactive 3D or Real Photo mode above.
           </p>
         </div>
 
@@ -2563,44 +2921,36 @@
             Value Pricing Overview
           </h3>
           <table class="pricing-table">
-            <thead>
-              <tr>
-                <th>Pack Size</th>
-                <th>Classic &amp; Sports Range</th>
-                <th>Campa POP (Prebiotic)</th>
-                <th>Ideal Occasion</th>
-              </tr>
-            </thead>
             <tbody>
               <tr>
-                <td><strong>200 ml</strong></td>
-                <td>₹10</td>
-                <td>₹20 <span style="color:var(--accent-text);font-size:0.72rem;font-weight:700;">(Exclusive)</span></td>
-                <td>On-the-go single serve</td>
+                <td><strong>185 ml Can</strong></td>
+                <td>Sleek Aluminium Can</td>
+                <td>₹20 – ₹30</td>
+                <td>Lemon ₹20; Cola Zero &amp; Energy ₹30</td>
               </tr>
               <tr>
-                <td><strong>500 ml</strong></td>
-                <td>₹20</td>
-                <td>—</td>
-                <td>Daily refreshment</td>
+                <td><strong>330 ml Can</strong></td>
+                <td>Sleek Aluminium Can</td>
+                <td>₹40 – ₹50</td>
+                <td>Lemon ₹40; Energy Cans ₹50</td>
               </tr>
               <tr>
-                <td><strong>600 ml</strong></td>
-                <td>₹30</td>
-                <td>—</td>
-                <td>Extra chill companion</td>
+                <td><strong>200 ml / 250 ml</strong></td>
+                <td>PET Bottle</td>
+                <td>₹10 / ₹20</td>
+                <td>Classic ₹10; Gold Boost 250 ml ₹20</td>
               </tr>
               <tr>
-                <td><strong>1 L</strong></td>
-                <td>₹40</td>
-                <td>—</td>
-                <td>Small table &amp; meal share</td>
+                <td><strong>500 ml / 600 ml</strong></td>
+                <td>PET Bottle</td>
+                <td>₹20 – ₹35</td>
+                <td>Classic &amp; Jeera Up ₹20/₹30; Energy ₹35</td>
               </tr>
               <tr>
-                <td><strong>2 L</strong></td>
-                <td>₹80</td>
-                <td>—</td>
-                <td>Family gatherings &amp; parties</td>
+                <td><strong>1 L / 2 L</strong></td>
+                <td>PET Bottle</td>
+                <td>₹40 / ₹80</td>
+                <td>Table share &amp; family gatherings</td>
               </tr>
             </tbody>
           </table>
@@ -2668,7 +3018,7 @@
       <div class="hashtag-row" aria-label="Brand hashtags">
         <span class="hashtag-chip">#TheGreatIndianTaste</span>
         <span class="hashtag-chip">#NayeIndiaKaApnaThanda</span>
-        <span class="hashtag-chip">#FizzBhiGoodnessBhi</span>
+        <span class="hashtag-chip">#CampaEnergy</span>
         <span class="hashtag-chip">#Campa50Years</span>
       </div>
     </div>
@@ -2731,17 +3081,19 @@
     /* ========================================================================
        1. PRODUCT DATA & CONFIGURATION
        ======================================================================== */
-    const STANDARD_SIZES = [
-      { id: '200ml', ml: 200, label: '200 ml', price: 10, sx: 0.72, sy: 0.68 },
-      { id: '500ml', ml: 500, label: '500 ml', price: 20, sx: 0.86, sy: 0.88 },
-      { id: '600ml', ml: 600, label: '600 ml', price: 30, sx: 0.90, sy: 0.95 },
-      { id: '1l',    ml: 1000, label: '1 L',   price: 40, sx: 1.00, sy: 1.03 },
-      { id: '2l',    ml: 2000, label: '2 L',   price: 80, sx: 1.12, sy: 1.11 }
-    ];
-
-    const POP_SIZES = [
-      { id: '200ml', ml: 200, label: '200 ml', price: 20, sx: 0.74, sy: 0.72 }
-    ];
+    const SIZE_BY_ID = {
+      '185ml-20': { id: '185ml-20', ml: 185, label: '185 ml Can', price: 20, sx: 0.88, sy: 0.86 },
+      '185ml-30': { id: '185ml-30', ml: 185, label: '185 ml Can', price: 30, sx: 0.88, sy: 0.86 },
+      '330ml-40': { id: '330ml-40', ml: 330, label: '330 ml Can', price: 40, sx: 1.04, sy: 1.06 },
+      '330ml-50': { id: '330ml-50', ml: 330, label: '330 ml Can', price: 50, sx: 1.04, sy: 1.06 },
+      '200ml':    { id: '200ml',    ml: 200, label: '200 ml',     price: 10, sx: 0.72, sy: 0.68 },
+      '250ml-20': { id: '250ml-20', ml: 250, label: '250 ml',     price: 20, sx: 0.78, sy: 0.75 },
+      '500ml':    { id: '500ml',    ml: 500, label: '500 ml',     price: 20, sx: 0.86, sy: 0.88 },
+      '500ml-35': { id: '500ml-35', ml: 500, label: '500 ml',     price: 35, sx: 0.86, sy: 0.88 },
+      '600ml':    { id: '600ml',    ml: 600, label: '600 ml',     price: 30, sx: 0.90, sy: 0.95 },
+      '1l':       { id: '1l',       ml: 1000, label: '1 L',       price: 40, sx: 1.00, sy: 1.03 },
+      '2l':       { id: '2l',       ml: 2000, label: '2 L',       price: 80, sx: 1.12, sy: 1.11 }
+    };
 
     const PRODUCTS = [
       {
@@ -2749,12 +3101,15 @@
         name: 'Campa Cola',
         shortLabel: 'Cola',
         labelFlavor: 'COLA',
+        formFactor: 'bottle',
+        image: './assets/campa-cola.png',
         tagline: 'Naye India ka Apna Thanda',
-        category: 'Classic Carbonated Soft Drink',
+        category: 'Classic Carbonated Soft Drink • PET',
         badge: 'Original Icon',
-        lockedTo200: false,
-        description: 'India’s iconic caramel-spiced sparkling cola delivering crisp fizz, nostalgic depth, and refreshing chill at unbeatable value.',
-        highlights: ['Classic Cola Fizz', 'Chilled Refreshment', '5 Pack Sizes'],
+        sizes: [SIZE_BY_ID['200ml'], SIZE_BY_ID['500ml'], SIZE_BY_ID['600ml'], SIZE_BY_ID['1l'], SIZE_BY_ID['2l']],
+        defaultSizeId: '500ml',
+        description: 'India’s iconic caramel-spiced sparkling cola in a swirled PET bottle with royal purple & coral-red brushstroke heritage.',
+        highlights: ['Classic Cola Fizz', 'Chilled PET', '5 Pack Sizes'],
         theme: {
           bg: '#F7F5FC',
           accent: '#5E2CA5',
@@ -2771,39 +3126,32 @@
           labelPrimary: '#5E2CA5',
           labelSecondary: '#3A176D',
           labelAccent: '#E8483C',
+          labelLogoColor: '#FFFFFF',
           labelPillText: '#FFFFFF',
           labelGold: '#D4A64A',
           fizzTint: '#FFD9C2',
           mistTint: '#E6D5FA',
           swatchGrad: 'linear-gradient(135deg, #5E2CA5, #E8483C)',
-          motif: 'waves'
+          motif: 'brushstroke'
         },
         ingredients: 'Carbonated Water, Sugar, Acidity Regulator (INS 338), Colour (INS 150d), Preservative (INS 211), Caffeine, Natural & Nature-Identical Flavouring Substances.',
-        nutritionPer100ml: {
-          energy: 44,
-          carbs: 11.0,
-          totalSugars: 10.8,
-          addedSugars: 10.8,
-          protein: 0.0,
-          totalFat: 0.0,
-          sodium: 11,
-          extraLabel: null,
-          extraValue: 0,
-          extraUnit: ''
-        },
-        disclaimer: 'Contains Caffeine. Not recommended for children, pregnant or lactating women.'
+        nutritionPer100ml: { energy: 42, carbs: 10.6, totalSugars: 10.5, addedSugars: 10.5, protein: 0.0, totalFat: 0.0, sodium: 10, caffeine: 9.4 },
+        disclaimer: 'Contains Caffeine (9.4 mg/100 ml). Not recommended for children, pregnant or lactating women.'
       },
       {
         id: 'orange',
         name: 'Campa Orange',
         shortLabel: 'Orange',
-        labelFlavor: 'ORANGE',
+        labelFlavor: 'ORANGE FLAVOURED',
+        formFactor: 'bottle',
+        image: './assets/campa-orange.png',
         tagline: 'Burst of flavour & fun',
-        category: 'Sparkling Citrus Beverage',
+        category: 'Sparkling Citrus Beverage • PET',
         badge: 'Tangy Favorite',
-        lockedTo200: false,
-        description: 'Juicy Nagpur-inspired orange punch bursting with lively carbonation and bright sunny citrus sweetness.',
-        highlights: ['Zesty Orange Punch', 'High Fizz', 'Zero Caffeine'],
+        sizes: [SIZE_BY_ID['200ml'], SIZE_BY_ID['500ml'], SIZE_BY_ID['600ml'], SIZE_BY_ID['1l'], SIZE_BY_ID['2l']],
+        defaultSizeId: '500ml',
+        description: 'Bright orange citrus punch paired with a bold deep-red brushstroke label and crisp lively carbonation.',
+        highlights: ['Zesty Orange Punch', 'Deep Red Splash', 'Zero Caffeine'],
         theme: {
           bg: '#FFF8F1',
           accent: '#E65C00',
@@ -2811,281 +3159,327 @@
           secondary: '#FF9F1C',
           pillInk: '#FFFFFF',
           secondaryInk: '#1C162B',
-          halo1: 'rgba(230, 92, 0, 0.26)',
+          halo1: 'rgba(230, 92, 0, 0.28)',
           halo2: 'rgba(255, 159, 28, 0.22)',
           liquidColor: 0xff7700,
           liquidEmissive: 0x6e2c00,
           liquidOpacity: 0.90,
           capColor: 0xe65c00,
-          labelPrimary: '#E65C00',
-          labelSecondary: '#B34300',
-          labelAccent: '#FF9F1C',
-          labelPillText: '#1C162B',
+          labelPrimary: '#FF6B00',
+          labelSecondary: '#D9480F',
+          labelAccent: '#C81E1E',
+          labelLogoColor: '#FFFFFF',
+          labelPillText: '#FFFFFF',
           labelGold: '#D4A64A',
           fizzTint: '#FFE3B3',
           mistTint: '#FFD2A6',
           swatchGrad: 'linear-gradient(135deg, #FF9F1C, #E65C00)',
-          motif: 'citrus'
+          motif: 'brushstroke'
         },
-        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Stabilisers (INS 414, INS 445), Preservative (INS 211), Antioxidant (INS 300), Colours (INS 110, INS 102), Added Flavours (Natural & Nature-Identical Flavouring Substances).',
-        nutritionPer100ml: {
-          energy: 48,
-          carbs: 12.0,
-          totalSugars: 11.7,
-          addedSugars: 11.7,
-          protein: 0.0,
-          totalFat: 0.0,
-          sodium: 14,
-          extraLabel: 'Vitamin C (Antioxidant)',
-          extraValue: 2.0,
-          extraUnit: 'mg'
-        },
-        disclaimer: 'Serve chilled for the brightest citrus burst.'
+        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Stabilisers (INS 414, INS 445), Preservative (INS 211), Antioxidant (INS 300), Colours (INS 110, INS 102), Added Flavours.',
+        nutritionPer100ml: { energy: 44, carbs: 11.0, totalSugars: 10.8, addedSugars: 10.8, protein: 0.0, totalFat: 0.0, sodium: 12, caffeine: 0 },
+        disclaimer: 'Zero caffeine. Serve chilled for the brightest citrus burst.'
       },
       {
-        id: 'lemon',
-        name: 'Campa Lemon',
-        shortLabel: 'Lemon',
-        labelFlavor: 'LEMON',
-        tagline: 'Crisp & zingy thirst quencher',
-        category: 'Clear Sparkle Lemon-Lime',
-        badge: 'Zingy Crisp',
-        lockedTo200: false,
-        description: 'Crystal-clear, sharp lemon-lime refreshment engineered to cut through Indian summer heat with an electric tangy finish.',
-        highlights: ['Crystal Clear', 'Sharp Lemon Zing', 'Instant Cool'],
+        id: 'jeera-up',
+        name: 'Campa Jeera Up Masala',
+        shortLabel: 'Jeera Up',
+        labelFlavor: 'MASALA FLAVOURED',
+        formFactor: 'bottle',
+        image: './assets/campa-jeera-up.png',
+        tagline: 'Classic masala fizz with a zesty jeera punch',
+        category: 'Spiced Masala Jeera Soda • PET',
+        badge: 'Masala Hit',
+        sizes: [SIZE_BY_ID['200ml'], SIZE_BY_ID['500ml'], SIZE_BY_ID['1l']],
+        defaultSizeId: '500ml',
+        description: 'Punchy roasted Indian cumin, black salt tang, and crisp sparkle wrapped in neon lime-green packaging with bold black JEERA UP lettering.',
+        highlights: ['Roasted Jeera', 'Green Cap PET', '3 Pack Sizes'],
         theme: {
-          bg: '#F5FBF0',
-          accent: '#2E7D32',
-          accentText: '#216125',
+          bg: '#F6FBEF',
+          accent: '#558B2F',
+          accentText: '#3E6920',
           secondary: '#C0CA33',
           pillInk: '#FFFFFF',
-          secondaryInk: '#1C162B',
-          halo1: 'rgba(46, 125, 50, 0.22)',
-          halo2: 'rgba(192, 202, 51, 0.26)',
-          liquidColor: 0xd8f396,
-          liquidEmissive: 0x3b6114,
-          liquidOpacity: 0.78,
-          capColor: 0x2e7d32,
-          labelPrimary: '#2E7D32',
-          labelSecondary: '#1B5E20',
-          labelAccent: '#C0CA33',
-          labelPillText: '#1C162B',
+          secondaryInk: '#111827',
+          halo1: 'rgba(192, 202, 51, 0.30)',
+          halo2: 'rgba(85, 139, 47, 0.22)',
+          liquidColor: 0x8d3b14,
+          liquidEmissive: 0x3b1806,
+          liquidOpacity: 0.90,
+          capColor: 0x7cb342,
+          labelPrimary: '#A3E635',
+          labelSecondary: '#7CB342',
+          labelAccent: '#111827',
+          labelLogoColor: '#111827',
+          labelPillText: '#A3E635',
           labelGold: '#D4A64A',
-          fizzTint: '#EEFFCC',
-          mistTint: '#CFEAB4',
-          swatchGrad: 'linear-gradient(135deg, #C0CA33, #2E7D32)',
-          motif: 'spark'
+          fizzTint: '#E6EE9C',
+          mistTint: '#DCEDC8',
+          swatchGrad: 'linear-gradient(135deg, #C0CA33, #558B2F)',
+          motif: 'jeera-neon'
         },
-        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Preservative (INS 211), Natural & Nature-Identical Lemon-Lime Flavouring Substances.',
-        nutritionPer100ml: {
-          energy: 42,
-          carbs: 10.5,
-          totalSugars: 10.3,
-          addedSugars: 10.3,
-          protein: 0.0,
-          totalFat: 0.0,
-          sodium: 16,
-          extraLabel: null,
-          extraValue: 0,
-          extraUnit: ''
-        },
-        disclaimer: 'Zero caffeine. Best enjoyed ice-cold straight from the bottle.'
+        ingredients: 'Carbonated Water, Sugar, Cumin (Jeera) Extract, Black Salt, Spices & Condiments, Acidity Regulator (INS 330), Colour (INS 150d), Preservative (INS 211), Natural Flavouring Substances.',
+        nutritionPer100ml: { energy: 36, carbs: 9.0, totalSugars: 8.8, addedSugars: 8.6, protein: 0.0, totalFat: 0.0, sodium: 24, caffeine: 0 },
+        disclaimer: 'Best served chilled straight from the fridge for maximum masala zing.'
       },
       {
-        id: 'powerup',
-        name: 'Campa Power-Up',
-        shortLabel: 'Power-Up',
-        labelFlavor: 'POWER-UP',
-        tagline: 'Ab Power Apne Hath Mein',
-        category: 'Carbonated Energy Boost',
-        badge: 'High Voltage',
-        lockedTo200: false,
-        description: 'Bold, high-energy sparkling drink charged with taurine, B-vitamins, and caffeine to power your hustle day and night.',
-        highlights: ['B-Vitamins + Taurine', 'Bold Berry-Citrus', 'Energy Charge'],
+        id: 'cola-zero-can',
+        name: 'Campa Cola Zero Sugar',
+        shortLabel: 'Cola Zero',
+        labelFlavor: 'COLA ZERO SUGAR',
+        formFactor: 'can',
+        image: './assets/campa-cola-zero-can.png',
+        tagline: 'All the bold cola fizz, zero sugar',
+        category: 'Zero Sugar Sparkling Cola • Can',
+        badge: 'Zero Sugar Can',
+        sizes: [SIZE_BY_ID['185ml-30']],
+        defaultSizeId: '185ml-30',
+        description: 'Brushed metallic silver sleek can featuring the iconic purple-to-red brushstroke — delivering bold Campa Cola fizz with zero calories and zero sugar.',
+        highlights: ['Brushed Silver Can', '0 kcal • 0g Sugar', '185 ml Can ₹30'],
         theme: {
           bg: '#F4F5F8',
-          accent: '#1A1A2E',
-          accentText: '#1A1A2E',
-          secondary: '#D90429',
+          accent: '#5E2CA5',
+          accentText: '#4B2188',
+          secondary: '#E8483C',
           pillInk: '#FFFFFF',
           secondaryInk: '#FFFFFF',
-          halo1: 'rgba(26, 26, 46, 0.22)',
-          halo2: 'rgba(217, 4, 41, 0.20)',
-          liquidColor: 0x1f080a,
-          liquidEmissive: 0x3b050b,
+          halo1: 'rgba(216, 220, 227, 0.42)',
+          halo2: 'rgba(94, 44, 165, 0.22)',
+          liquidColor: 0x2a0d09,
+          liquidEmissive: 0x1a0704,
           liquidOpacity: 0.94,
-          capColor: 0xd90429,
-          labelPrimary: '#1A1A2E',
-          labelSecondary: '#0E0E1A',
-          labelAccent: '#D90429',
+          capColor: 0xd8dce3,
+          canBaseColor: 0xd8dce3,
+          labelPrimary: '#D8DCE3',
+          labelSecondary: '#B8C0CC',
+          labelAccent: '#111827',
+          labelBrush: '#5E2CA5',
+          labelBrush2: '#E8483C',
+          labelLogoColor: '#FFFFFF',
           labelPillText: '#FFFFFF',
           labelGold: '#D4A64A',
-          fizzTint: '#FFCCD5',
-          mistTint: '#F2B6C1',
-          swatchGrad: 'linear-gradient(135deg, #D90429, #1A1A2E)',
-          motif: 'bolts'
+          fizzTint: '#E5DEFF',
+          mistTint: '#EDE9FE',
+          swatchGrad: 'linear-gradient(135deg, #D8DCE3, #5E2CA5)',
+          motif: 'silver-zero'
         },
-        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Taurine (400 mg/100ml), Caffeine (30 mg/100ml), Inositol, Vitamins (B3, B5, B6, B12), Preservative (INS 211), Colour (INS 150d, INS 122), Added Flavour.',
-        nutritionPer100ml: {
-          energy: 46,
-          carbs: 11.4,
-          totalSugars: 11.0,
-          addedSugars: 11.0,
-          protein: 0.0,
-          totalFat: 0.0,
-          sodium: 38,
-          extraLabel: 'Taurine',
-          extraValue: 400,
-          extraUnit: 'mg'
-        },
-        disclaimer: 'High Caffeine (30 mg/100ml). Consume not more than 500 ml per day. Not recommended for children, pregnant or lactating women, or persons sensitive to caffeine.'
+        ingredients: 'Carbonated Water, Colour (INS 150d), Acidity Regulator (INS 338), Sweeteners (INS 955, INS 950), Preservative (INS 211), Caffeine, Natural Cola Flavouring Substances.',
+        nutritionPer100ml: { energy: 0, carbs: 0.0, totalSugars: 0.0, addedSugars: 0.0, protein: 0.0, totalFat: 0.0, sodium: 12, caffeine: 9.4 },
+        disclaimer: 'Contains Caffeine (9.4 mg/100 ml) & non-caloric sweeteners. Not recommended for children, pregnant or lactating women.'
       },
       {
-        id: 'cricket',
-        name: 'Campa Cricket',
-        shortLabel: 'Cricket',
-        labelFlavor: 'CRICKET',
-        tagline: 'Powered with electrolytes',
-        category: 'Electrolyte Hydration Drink',
-        badge: 'Electrolytes',
-        lockedTo200: false,
-        description: 'Built for India’s favorite sport and sunny afternoons — crisp citrus fizz fortified with essential electrolytes to replenish fast.',
-        highlights: ['Sodium & Potassium', 'Crisp Hydration', 'Match-Ready'],
+        id: 'neon-boost-can',
+        name: 'Campa Extra Neon Boost',
+        shortLabel: 'Neon Boost',
+        labelFlavor: 'EXTRA NEON BOOST',
+        formFactor: 'can',
+        image: './assets/campa-neon-boost-can.png',
+        tagline: 'Electric energy kick for unstoppable days',
+        category: 'Energy Drink • Sleek Can',
+        badge: 'Energy Can',
+        sizes: [SIZE_BY_ID['185ml-30'], SIZE_BY_ID['330ml-50']],
+        defaultSizeId: '185ml-30',
+        description: 'Matte black energy can split diagonally by electric lime-green energy — powered with 30 mg/100 ml caffeine, taurine, and B-vitamins.',
+        highlights: ['Matte Black + Lime', '30mg/100ml Caffeine', '185 ml & 330 ml'],
         theme: {
-          bg: '#F0F8FF',
-          accent: '#0052CC',
-          accentText: '#0043A8',
-          secondary: '#00B4D8',
+          bg: '#F3F8EE',
+          accent: '#1A1A2E',
+          accentText: '#1A1A2E',
+          secondary: '#8CC63F',
           pillInk: '#FFFFFF',
-          secondaryInk: '#062038',
-          halo1: 'rgba(0, 82, 204, 0.24)',
-          halo2: 'rgba(0, 180, 216, 0.22)',
-          liquidColor: 0x00a8e8,
-          liquidEmissive: 0x004e89,
-          liquidOpacity: 0.84,
-          capColor: 0x0052cc,
-          labelPrimary: '#0052CC',
-          labelSecondary: '#003580',
-          labelAccent: '#00B4D8',
-          labelPillText: '#041A2E',
-          labelGold: '#D4A64A',
-          fizzTint: '#CAF0F8',
-          mistTint: '#A9E2F3',
-          swatchGrad: 'linear-gradient(135deg, #00B4D8, #0052CC)',
-          motif: 'cricket'
+          secondaryInk: '#111827',
+          halo1: 'rgba(140, 198, 63, 0.30)',
+          halo2: 'rgba(26, 26, 46, 0.20)',
+          liquidColor: 0xb4e33d,
+          liquidEmissive: 0x3b5e08,
+          liquidOpacity: 0.88,
+          capColor: 0x141414,
+          canBaseColor: 0x141414,
+          labelPrimary: '#141414',
+          labelSecondary: '#22262C',
+          labelAccent: '#8CC63F',
+          labelLogoColor: '#FFFFFF',
+          labelPillText: '#141414',
+          labelGold: '#8CC63F',
+          fizzTint: '#D9F99D',
+          mistTint: '#ECFCCB',
+          swatchGrad: 'linear-gradient(135deg, #141414, #8CC63F)',
+          motif: 'split-lightning'
         },
-        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Electrolytes (Sodium Chloride, Potassium Chloride, Magnesium Sulphate), Preservative (INS 211), Natural Citrus Flavouring Substances.',
-        nutritionPer100ml: {
-          energy: 36,
-          carbs: 9.0,
-          totalSugars: 8.6,
-          addedSugars: 8.6,
-          protein: 0.0,
-          totalFat: 0.0,
-          sodium: 48,
-          extraLabel: 'Potassium (Electrolyte)',
-          extraValue: 22,
-          extraUnit: 'mg'
-        },
-        disclaimer: 'Formulated with balanced electrolytes for everyday active refreshment.'
+        ingredients: 'Carbonated Water, Sugar, Taurine (400 mg/100ml), Caffeine (30 mg/100ml), Acidity Regulators (INS 330, INS 331), Vitamins (B3, B5, B6, B12), Preservative (INS 211), Natural Flavour.',
+        nutritionPer100ml: { energy: 45, carbs: 11.2, totalSugars: 11.0, addedSugars: 11.0, protein: 0.0, totalFat: 0.0, sodium: 40, caffeine: 30 },
+        disclaimer: 'High Caffeine (30 mg/100 ml). Consume not more than 500 ml per day.'
       },
       {
-        id: 'pop-jeera',
-        name: 'Campa POP Jeera Twist',
-        shortLabel: 'POP Jeera',
-        labelFlavor: 'JEERA TWIST',
-        tagline: 'Fizz Bhi. Goodness Bhi. — Prebiotic',
-        category: 'Prebiotic Masala Soda • 200 ml',
-        badge: 'Prebiotic ₹20',
-        lockedTo200: true,
-        description: 'Roasted Indian jeera, black salt tang, and lively fizz — upgraded with prebiotic dietary fiber in a handy ₹20 pocket bottle.',
-        highlights: ['Prebiotic Fiber', 'Roasted Jeera Spice', 'Locked 200 ml ₹20'],
+        id: 'power-up-can',
+        name: 'Campa Extra Power Up',
+        shortLabel: 'Power Up',
+        labelFlavor: 'EXTRA POWER UP',
+        formFactor: 'can',
+        image: './assets/campa-power-up-can.png',
+        tagline: 'Ab Power Apne Hath Mein',
+        category: 'Energy Drink • Sleek Can',
+        badge: 'Blue Charge',
+        sizes: [SIZE_BY_ID['185ml-30'], SIZE_BY_ID['330ml-50']],
+        defaultSizeId: '185ml-30',
+        description: 'High-impact matte black sleek can slashed diagonally with electric blue — engineered for intense focus and unstoppable stamina.',
+        highlights: ['Matte Black + Blue', '30mg/100ml Caffeine', '185 ml & 330 ml'],
         theme: {
-          bg: '#FDFBF2',
-          accent: '#6D4C41',
-          accentText: '#553A31',
+          bg: '#F0F6FC',
+          accent: '#0F172A',
+          accentText: '#0F172A',
+          secondary: '#3B82F6',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#FFFFFF',
+          halo1: 'rgba(59, 130, 246, 0.28)',
+          halo2: 'rgba(15, 23, 42, 0.20)',
+          liquidColor: 0x1e3a8a,
+          liquidEmissive: 0x0f1f4d,
+          liquidOpacity: 0.90,
+          capColor: 0x141414,
+          canBaseColor: 0x141414,
+          labelPrimary: '#141414',
+          labelSecondary: '#1E293B',
+          labelAccent: '#3B82F6',
+          labelLogoColor: '#FFFFFF',
+          labelPillText: '#FFFFFF',
+          labelGold: '#3B82F6',
+          fizzTint: '#BFDBFE',
+          mistTint: '#DBEAFE',
+          swatchGrad: 'linear-gradient(135deg, #0F172A, #3B82F6)',
+          motif: 'split-lightning'
+        },
+        ingredients: 'Carbonated Water, Sugar, Taurine (400 mg/100ml), Caffeine (30 mg/100ml), Inositol, Vitamins (B3, B5, B6, B12), Acidity Regulators (INS 330, INS 331), Preservative (INS 211), Added Flavour.',
+        nutritionPer100ml: { energy: 46, carbs: 11.4, totalSugars: 11.2, addedSugars: 11.2, protein: 0.0, totalFat: 0.0, sodium: 38, caffeine: 30 },
+        disclaimer: 'High Caffeine (30 mg/100 ml). Consume not more than 500 ml per day.'
+      },
+      {
+        id: 'gold-boost-can',
+        name: 'Campa Energy Gold Boost',
+        shortLabel: 'Gold Can',
+        labelFlavor: 'ENERGY DRINK GOLD BOOST',
+        formFactor: 'can',
+        image: './assets/campa-gold-boost-can.png',
+        tagline: 'Unleash golden energy',
+        category: 'Premium Energy • Sleek Can',
+        badge: 'Gold Edition',
+        sizes: [SIZE_BY_ID['185ml-30'], SIZE_BY_ID['330ml-50']],
+        defaultSizeId: '185ml-30',
+        description: 'Matte black aluminum can electrified with metallic gold lightning bolts and a red/purple CAMPA crest for classic golden energy kick.',
+        highlights: ['Black + Gold Bolts', '30mg/100ml Caffeine', '185 ml & 330 ml'],
+        theme: {
+          bg: '#FCF9F0',
+          accent: '#1A1A1A',
+          accentText: '#1A1A1A',
           secondary: '#D4A64A',
           pillInk: '#FFFFFF',
           secondaryInk: '#1C162B',
-          halo1: 'rgba(109, 76, 65, 0.22)',
-          halo2: 'rgba(212, 166, 74, 0.26)',
-          liquidColor: 0x8d5b2b,
-          liquidEmissive: 0x3f240d,
+          halo1: 'rgba(212, 166, 74, 0.34)',
+          halo2: 'rgba(26, 26, 26, 0.20)',
+          liquidColor: 0xe5a910,
+          liquidEmissive: 0x5c3e04,
           liquidOpacity: 0.90,
-          capColor: 0x6d4c41,
-          labelPrimary: '#6D4C41',
-          labelSecondary: '#4A3128',
+          capColor: 0x161616,
+          canBaseColor: 0x161616,
+          labelPrimary: '#161616',
+          labelSecondary: '#262626',
           labelAccent: '#D4A64A',
-          labelPillText: '#1C162B',
+          labelLogoColor: '#FFFFFF',
+          labelPillText: '#161616',
           labelGold: '#D4A64A',
-          fizzTint: '#F3E5AB',
-          mistTint: '#E6CFA0',
-          swatchGrad: 'linear-gradient(135deg, #D4A64A, #6D4C41)',
-          motif: 'pop'
+          fizzTint: '#FDE68A',
+          mistTint: '#FEF3C7',
+          swatchGrad: 'linear-gradient(135deg, #161616, #D4A64A)',
+          motif: 'gold-bolts'
         },
-        ingredients: 'Carbonated Water, Sugar, Prebiotic Dietary Fibre (Fructo-Oligosaccharides / Inulin), Cumin (Jeera) Extract, Black Salt, Spices & Condiments, Acidity Regulator (INS 330), Colour (INS 150d), Preservative (INS 211), Natural Flavouring Substances.',
-        nutritionPer100ml: {
-          energy: 28,
-          carbs: 7.4,
-          totalSugars: 6.2,
-          addedSugars: 6.0,
-          protein: 0.0,
-          totalFat: 0.0,
-          sodium: 72,
-          extraLabel: 'Prebiotic Dietary Fiber',
-          extraValue: 2.0,
-          extraUnit: 'g'
-        },
-        disclaimer: 'Campa POP range is exclusively offered in a 200 ml ₹20 pack. Contains prebiotic fiber supporting gut goodness.'
+        ingredients: 'Carbonated Water, Sugar, Taurine (400 mg/100ml), Caffeine (30 mg/100ml), Vitamins (B2, B3, B5, B6, B12), Acidity Regulator (INS 330), Colour (INS 150d), Added Flavour.',
+        nutritionPer100ml: { energy: 48, carbs: 12.0, totalSugars: 11.8, addedSugars: 11.8, protein: 0.0, totalFat: 0.0, sodium: 42, caffeine: 30 },
+        disclaimer: 'High Caffeine (30 mg/100 ml). Consume not more than 500 ml per day.'
       },
       {
-        id: 'pop-lemony',
-        name: 'Campa POP Lemony Twist',
-        shortLabel: 'POP Lemony',
-        labelFlavor: 'LEMONY TWIST',
-        tagline: 'Fizz Bhi. Goodness Bhi. — Prebiotic',
-        category: 'Prebiotic Citrus Soda • 200 ml',
-        badge: 'Prebiotic ₹20',
-        lockedTo200: true,
-        description: 'Bright lemony sparkle with a playful Indian citrus twist — powered by prebiotic fiber for lighter, feel-good fizziness.',
-        highlights: ['Prebiotic Fiber', 'Lemony Zing', 'Locked 200 ml ₹20'],
+        id: 'lemon-can',
+        name: 'Campa Lemon Flavoured',
+        shortLabel: 'Lemon Can',
+        labelFlavor: 'LEMON FLAVOURED',
+        formFactor: 'can',
+        image: './assets/campa-lemon-can.png',
+        tagline: 'Crisp & zingy lemon-lime refreshment',
+        category: 'Sparkling Lemon-Lime • Can',
+        badge: 'Zingy Gold Can',
+        sizes: [SIZE_BY_ID['185ml-20'], SIZE_BY_ID['330ml-40']],
+        defaultSizeId: '185ml-20',
+        description: 'Brushed metallic gold sleek can accented with an emerald green brushstroke — ice-cold lemon-lime zing crafted for instant refreshment.',
+        highlights: ['Brushed Gold Can', 'Zero Caffeine', '185 ml & 330 ml'],
         theme: {
-          bg: '#F8FBEF',
-          accent: '#558B2F',
-          accentText: '#3E6920',
-          secondary: '#FDD835',
+          bg: '#FDFBF0',
+          accent: '#0E7C3A',
+          accentText: '#0A5E2B',
+          secondary: '#D4A64A',
           pillInk: '#FFFFFF',
           secondaryInk: '#1C162B',
-          halo1: 'rgba(85, 139, 47, 0.22)',
-          halo2: 'rgba(253, 216, 53, 0.28)',
+          halo1: 'rgba(226, 185, 59, 0.34)',
+          halo2: 'rgba(14, 124, 58, 0.22)',
           liquidColor: 0xe6ee9c,
-          liquidEmissive: 0x4b6318,
-          liquidOpacity: 0.82,
-          capColor: 0x558b2f,
-          labelPrimary: '#558B2F',
-          labelSecondary: '#33691E',
-          labelAccent: '#FDD835',
-          labelPillText: '#1C162B',
+          liquidEmissive: 0x3b6114,
+          liquidOpacity: 0.80,
+          capColor: 0xe2b93b,
+          canBaseColor: 0xe2b93b,
+          labelPrimary: '#E2B93B',
+          labelSecondary: '#C89B1E',
+          labelAccent: '#0E7C3A',
+          labelLogoColor: '#FFFFFF',
+          labelPillText: '#FFFFFF',
           labelGold: '#D4A64A',
-          fizzTint: '#FFF9C4',
-          mistTint: '#E5EEB5',
-          swatchGrad: 'linear-gradient(135deg, #FDD835, #558B2F)',
-          motif: 'pop-lemon'
+          fizzTint: '#FEF08A',
+          mistTint: '#DCFCE7',
+          swatchGrad: 'linear-gradient(135deg, #E2B93B, #0E7C3A)',
+          motif: 'brushstroke'
         },
-        ingredients: 'Carbonated Water, Sugar, Prebiotic Dietary Fibre (Fructo-Oligosaccharides / Inulin), Lemon Juice Concentrate (equivalent), Acidity Regulators (INS 330, INS 331), Preservative (INS 211), Natural Lemon Flavouring Substances.',
-        nutritionPer100ml: {
-          energy: 26,
-          carbs: 6.9,
-          totalSugars: 5.8,
-          addedSugars: 5.6,
-          protein: 0.0,
-          totalFat: 0.0,
-          sodium: 24,
-          extraLabel: 'Prebiotic Dietary Fiber',
-          extraValue: 2.0,
-          extraUnit: 'g'
+        ingredients: 'Carbonated Water, Sugar, Acidity Regulators (INS 330, INS 331), Preservative (INS 211), Natural & Nature-Identical Lemon-Lime Flavouring Substances.',
+        nutritionPer100ml: { energy: 40, carbs: 10.0, totalSugars: 9.8, addedSugars: 9.8, protein: 0.0, totalFat: 0.0, sodium: 15, caffeine: 0 },
+        disclaimer: 'Zero caffeine. Best enjoyed ice-cold straight from the can.'
+      },
+      {
+        id: 'gold-boost-bottle',
+        name: 'Campa Energy Gold Boost',
+        shortLabel: 'Gold PET',
+        labelFlavor: 'ENERGY GOLD BOOST',
+        formFactor: 'bottle',
+        image: './assets/campa-gold-boost-bottle.png',
+        tagline: 'Unleash golden energy on the go',
+        category: 'Premium Energy • PET Bottle',
+        badge: 'Gold PET',
+        sizes: [SIZE_BY_ID['250ml-20'], SIZE_BY_ID['500ml-35']],
+        defaultSizeId: '250ml-20',
+        description: 'Golden amber liquid in a resealable swirled PET bottle with a bold black & yellow angled wrap label and red/purple CAMPA energy crest.',
+        highlights: ['Golden Amber PET', '30mg/100ml Caffeine', '250 ml & 500 ml'],
+        theme: {
+          bg: '#FCF9F0',
+          accent: '#1A1A1A',
+          accentText: '#1A1A1A',
+          secondary: '#D4A64A',
+          pillInk: '#FFFFFF',
+          secondaryInk: '#1C162B',
+          halo1: 'rgba(245, 158, 11, 0.32)',
+          halo2: 'rgba(26, 26, 26, 0.20)',
+          liquidColor: 0xf59e0b,
+          liquidEmissive: 0x6e4302,
+          liquidOpacity: 0.88,
+          capColor: 0x1a1a1a,
+          labelPrimary: '#1A1A1A',
+          labelSecondary: '#2E2E2E',
+          labelAccent: '#F59E0B',
+          labelLogoColor: '#FFFFFF',
+          labelPillText: '#1A1A1A',
+          labelGold: '#D4A64A',
+          fizzTint: '#FDE68A',
+          mistTint: '#FEF3C7',
+          swatchGrad: 'linear-gradient(135deg, #1A1A1A, #F59E0B)',
+          motif: 'gold-angled'
         },
-        disclaimer: 'Campa POP range is exclusively offered in a 200 ml ₹20 pack. Contains prebiotic fiber supporting gut goodness.'
+        ingredients: 'Carbonated Water, Sugar, Taurine (400 mg/100ml), Caffeine (30 mg/100ml), Vitamins (B2, B3, B5, B6, B12), Acidity Regulator (INS 330), Colour (INS 150d), Preservative (INS 211), Added Flavour.',
+        nutritionPer100ml: { energy: 48, carbs: 12.0, totalSugars: 11.8, addedSugars: 11.8, protein: 0.0, totalFat: 0.0, sodium: 42, caffeine: 30 },
+        disclaimer: 'High Caffeine (30 mg/100 ml). Consume not more than 500 ml per day.'
       }
     ];
 
@@ -3174,6 +3568,7 @@
       productIndex: 0,
       sizeId: '500ml',
       packType: 'single', // 'single' | 'case24'
+      viewMode: '3d', // '3d' | 'photo'
       qty: 1,
       isCapOpen: false,
       soundEnabled: true,
@@ -3232,13 +3627,20 @@
     }
 
     function getAvailableSizes(product = getActiveProduct()) {
-      return product.lockedTo200 ? POP_SIZES : STANDARD_SIZES;
+      return product.sizes;
     }
 
     function getActiveSize() {
       const product = getActiveProduct();
-      if (product.lockedTo200) return POP_SIZES[0];
-      return STANDARD_SIZES.find((s) => s.id === state.sizeId) || STANDARD_SIZES[1];
+      const sizes = getAvailableSizes(product);
+      return sizes.find((s) => s.id === state.sizeId) || sizes.find((s) => s.id === product.defaultSizeId) || sizes[0];
+    }
+
+    function renderThumbHtml(product, wrapClass, fallbackText = 'C') {
+      const imgPath = product.image || '';
+      const grad = (product.theme && product.theme.swatchGrad) || 'linear-gradient(135deg,#5E2CA5,#E8483C)';
+      const safeName = product.name.replace(/"/g, '&quot;');
+      return `<span class="${wrapClass}"><img src="${imgPath}" alt="${safeName}" loading="lazy" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';" /><span class="thumb-fallback" style="display:none;background:${grad};">${fallbackText}</span></span>`;
     }
 
     /* ========================================================================
@@ -3297,7 +3699,19 @@
       hotspotLabel: document.getElementById('hotspot-label'),
       hotspotBase: document.getElementById('hotspot-base'),
       hotspotBaseText: document.getElementById('hotspot-base-text'),
-      hotspotPopBtn: document.getElementById('hotspot-pop-btn')
+      hotspotBaseTitle: document.getElementById('hotspot-base-title'),
+      hotspotCapTitle: document.getElementById('hotspot-cap-title'),
+      hotspotCapText: document.getElementById('hotspot-cap-text'),
+      hotspotPopBtn: document.getElementById('hotspot-pop-btn'),
+      stageContainer: document.getElementById('stage-container'),
+      mode3dBtn: document.getElementById('mode-3d-btn'),
+      modePhotoBtn: document.getElementById('mode-photo-btn'),
+      realPhotoStage: document.getElementById('real-photo-stage'),
+      photoTiltCard: document.getElementById('photo-tilt-card'),
+      photoTiltImg: document.getElementById('photo-tilt-img'),
+      photoFallbackCard: document.getElementById('photo-fallback-card'),
+      photoFallbackName: document.getElementById('photo-fallback-name'),
+      photoFallbackPath: document.getElementById('photo-fallback-path')
     };
 
     /* ========================================================================
@@ -3387,220 +3801,294 @@
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       const t = product.theme;
+      const isDarkText = t.labelLogoColor && t.labelLogoColor.toLowerCase() !== '#ffffff';
 
-      // Rich metallic gradient background
+      // Base packaging background matching real product photos
       const grad = ctx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, t.labelSecondary);
-      grad.addColorStop(0.25, t.labelPrimary);
+      grad.addColorStop(0.28, t.labelPrimary);
       grad.addColorStop(0.55, t.labelPrimary);
       grad.addColorStop(0.85, t.labelSecondary);
       grad.addColorStop(1, t.labelPrimary);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Dynamic diagonal satin sheen stripes
+      // Authentic brushed-metal texture for metallic silver Cola Zero / gold Lemon / energy cans
+      if (t.motif === 'silver-zero' || product.id === 'lemon-can') {
+        ctx.save();
+        ctx.globalAlpha = 0.08;
+        for (let y = 0; y < h; y += 3) {
+          ctx.fillStyle = y % 6 === 0 ? '#ffffff' : '#000000';
+          ctx.fillRect(0, y, w, 1.5);
+        }
+        ctx.restore();
+      }
+
+      // Authentic packaging-matched artwork motifs
       ctx.save();
-      ctx.globalAlpha = 0.16;
+      if (t.motif === 'brushstroke' || t.motif === 'silver-zero') {
+        // Sweeping dynamic brushstroke splash across label
+        ctx.fillStyle = t.labelBrush || t.labelAccent;
+        ctx.globalAlpha = 0.92;
+        ctx.beginPath();
+        ctx.moveTo(0, 420);
+        ctx.bezierCurveTo(360, 290, 560, 120, 980, 180);
+        ctx.bezierCurveTo(1240, 215, 1380, 120, w, 90);
+        ctx.lineTo(w, 340);
+        ctx.bezierCurveTo(1280, 410, 980, 490, 620, 460);
+        ctx.bezierCurveTo(330, 440, 140, 510, 0, 540);
+        ctx.closePath();
+        ctx.fill();
+
+        if (t.motif === 'silver-zero') {
+          // Smooth purple-to-red brushstroke across brushed metallic silver can
+          const brushGrad = ctx.createLinearGradient(180, 480, 1360, 220);
+          brushGrad.addColorStop(0, t.labelBrush || '#5E2CA5');
+          brushGrad.addColorStop(1, t.labelBrush2 || '#E8483C');
+          ctx.fillStyle = brushGrad;
+          ctx.globalAlpha = 0.94;
+          ctx.beginPath();
+          ctx.moveTo(0, 420);
+          ctx.bezierCurveTo(360, 290, 560, 120, 980, 180);
+          ctx.bezierCurveTo(1240, 215, 1380, 120, w, 90);
+          ctx.lineTo(w, 340);
+          ctx.bezierCurveTo(1280, 410, 980, 490, 620, 460);
+          ctx.bezierCurveTo(330, 440, 140, 510, 0, 540);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (t.motif === 'jeera-neon') {
+        // Neon lime-green masala swirl stripes + dark graphic framing
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 14;
+        ctx.globalAlpha = 0.16;
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 24) {
+            const y = 90 + i * 90 + Math.sin(x * 0.015 + i) * 28;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        // Dark crisp diagonal band
+        ctx.fillStyle = 'rgba(17, 24, 39, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(0, 390);
+        ctx.lineTo(w, 250);
+        ctx.lineTo(w, 460);
+        ctx.lineTo(0, 540);
+        ctx.closePath();
+        ctx.fill();
+      } else if (t.motif === 'split-lightning') {
+        // Matte black diagonally split by electric lime/blue energy panel + lightning bolts
+        ctx.fillStyle = t.labelAccent;
+        ctx.beginPath();
+        ctx.moveTo(820, 0);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(w, h);
+        ctx.lineTo(660, h);
+        ctx.lineTo(750, 410);
+        ctx.lineTo(680, 410);
+        ctx.lineTo(800, 210);
+        ctx.lineTo(725, 210);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp electric accent edge slash on left side
+        ctx.strokeStyle = t.labelAccent;
+        ctx.lineWidth = 10;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(290, 60);
+        ctx.lineTo(205, 295);
+        ctx.lineTo(255, 295);
+        ctx.lineTo(185, 560);
+        ctx.stroke();
+      } else if (t.motif === 'gold-bolts' || t.motif === 'gold-angled') {
+        // Matte black with metallic gold lightning bolts or angled yellow/black wrap
+        const goldGrad = ctx.createLinearGradient(0, 0, w, h);
+        goldGrad.addColorStop(0, '#B5842A');
+        goldGrad.addColorStop(0.5, '#FDE68A');
+        goldGrad.addColorStop(1, '#D4A64A');
+        if (t.motif === 'gold-angled') {
+          ctx.fillStyle = '#F59E0B';
+          ctx.globalAlpha = 0.90;
+          ctx.beginPath();
+          ctx.moveTo(0, 440);
+          ctx.lineTo(w, 160);
+          ctx.lineTo(w, 330);
+          ctx.lineTo(0, 600);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = goldGrad;
+        ctx.globalAlpha = 0.88;
+        [260, 1180, 768].forEach((bx, idx) => {
+          const sc = idx === 2 ? 0.85 : 1.05;
+          ctx.beginPath();
+          ctx.moveTo(bx + 45 * sc, 60);
+          ctx.lineTo(bx - 65 * sc, 310);
+          ctx.lineTo(bx + 5 * sc, 310);
+          ctx.lineTo(bx - 48 * sc, 560);
+          ctx.lineTo(bx + 78 * sc, 270);
+          ctx.lineTo(bx + 12 * sc, 270);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+      ctx.restore();
+
+      // Dynamic diagonal satin sheen
+      ctx.save();
+      ctx.globalAlpha = 0.12;
       ctx.fillStyle = '#ffffff';
       for (let i = -2; i < 6; i++) {
         ctx.beginPath();
         ctx.moveTo(i * 310, 0);
-        ctx.lineTo(i * 310 + 120, 0);
-        ctx.lineTo(i * 310 - 90, h);
+        ctx.lineTo(i * 310 + 95, 0);
+        ctx.lineTo(i * 310 - 115, h);
         ctx.lineTo(i * 310 - 210, h);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      // Flavor-specific graphic motif behind wordmark
-      ctx.save();
-      if (t.motif === 'waves' || t.motif === 'pop') {
-        ctx.strokeStyle = t.labelAccent;
-        ctx.lineWidth = 10;
-        ctx.globalAlpha = 0.3;
-        for (let row = 0; row < 4; row++) {
-          ctx.beginPath();
-          for (let x = 0; x <= w; x += 24) {
-            const y = 340 + row * 48 + Math.sin(x * 0.012 + row * 0.9) * 26;
-            if (x === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
-        }
-      } else if (t.motif === 'citrus' || t.motif === 'pop-lemon') {
-        ctx.fillStyle = t.labelAccent;
-        ctx.globalAlpha = 0.22;
-        const centers = [[220, 320, 120], [1280, 310, 130], [768, 320, 185]];
-        centers.forEach(([cx, cy, r]) => {
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 4;
-          for (let a = 0; a < 8; a++) {
-            const ang = (a / 8) * Math.PI * 2;
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
-            ctx.stroke();
-          }
-        });
-      } else if (t.motif === 'bolts') {
-        ctx.fillStyle = t.labelAccent;
-        ctx.globalAlpha = 0.34;
-        [240, 1260].forEach((bx) => {
-          ctx.beginPath();
-          ctx.moveTo(bx + 35, 110);
-          ctx.lineTo(bx - 45, 315);
-          ctx.lineTo(bx + 5, 315);
-          ctx.lineTo(bx - 35, 510);
-          ctx.lineTo(bx + 55, 280);
-          ctx.lineTo(bx + 5, 280);
-          ctx.closePath();
-          ctx.fill();
-        });
-      } else if (t.motif === 'cricket') {
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 5;
-        ctx.globalAlpha = 0.22;
-        [250, 1280].forEach((cx) => {
-          ctx.beginPath();
-          ctx.arc(cx, 320, 105, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([12, 10]);
-          ctx.beginPath();
-          ctx.arc(cx, 320, 74, -1.1, 1.1);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(cx, 320, 74, Math.PI - 1.1, Math.PI + 1.1);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        });
-      } else {
-        ctx.fillStyle = t.labelAccent;
-        ctx.globalAlpha = 0.2;
-        for (let i = 0; i < 42; i++) {
-          const rx = (i * 197) % w;
-          const ry = (i * 89) % h;
-          const rr = 12 + (i % 5) * 9;
-          ctx.beginPath();
-          ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-
-      // Heritage Light Gold top & bottom trim borders
+      // Top & bottom metallic trim bands
       const trimGrad = ctx.createLinearGradient(0, 0, w, 0);
       trimGrad.addColorStop(0, '#B5842A');
       trimGrad.addColorStop(0.5, '#F0D488');
       trimGrad.addColorStop(1, '#B5842A');
-      ctx.fillStyle = trimGrad;
+      ctx.fillStyle = t.motif === 'split-lightning' ? t.labelAccent : trimGrad;
       ctx.fillRect(0, 0, w, 24);
       ctx.fillRect(0, h - 24, w, 24);
 
-      // Subtle dark center band behind hero logo for maximum contrast
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(w / 2, h / 2 + 8, 430, 235, -0.06, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Front Center Panel ("CELEBRATING 50 YEARS" + bold slanted "CAMPA" + Flavor Name)
       const cx = w / 2;
 
-      // Pill ribbon: CELEBRATING 50 YEARS
+      // Top heritage ribbon
       ctx.save();
       const ribbonW = 460;
-      const ribbonH = 54;
-      const ry = 82;
+      const ribbonH = 52;
+      const ry = 76;
       ctx.fillStyle = t.labelGold || '#D4A64A';
-      roundRect(ctx, cx - ribbonW / 2, ry, ribbonW, ribbonH, 27);
+      roundRect(ctx, cx - ribbonW / 2, ry, ribbonW, ribbonH, 26);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(28,22,43,0.2)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      ctx.fillStyle = '#1C162B';
-      ctx.font = '800 28px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillStyle = '#111318';
+      ctx.font = '800 26px "Plus Jakarta Sans", Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('★  CELEBRATING 50 YEARS  ★', cx, ry + ribbonH / 2 + 1);
       ctx.restore();
 
-      // Iconic bold slanted CAMPA wordmark
+      // Bold slanted CAMPA wordmark (with red/purple crest on Jeera Up & Energy line!)
+      const hasCrestBadge = ['jeera-neon', 'split-lightning', 'gold-bolts', 'gold-angled'].includes(t.motif);
       ctx.save();
-      ctx.translate(cx, 286);
+      ctx.translate(cx, 282);
       ctx.rotate(-0.07);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'italic 900 218px "Barlow Condensed", "Impact", Arial, sans-serif';
+      if (t.motif === 'jeera-neon') {
+        // Red/purple CAMPA badge above bold black JEERA UP
+        const bGrad = ctx.createLinearGradient(-155, -135, 155, -75);
+        bGrad.addColorStop(0, '#5E2CA5');
+        bGrad.addColorStop(1, '#E8483C');
+        ctx.fillStyle = bGrad;
+        roundRect(ctx, -160, -132, 320, 68, 34);
+        ctx.fill();
+        ctx.font = 'italic 900 54px "Barlow Condensed", Arial, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('CAMPA', 0, -97);
 
-      // Extruded shadow
-      ctx.lineWidth = 22;
-      ctx.strokeStyle = 'rgba(28, 22, 43, 0.5)';
-      ctx.strokeText('CAMPA', 6, 12);
+        ctx.font = 'italic 900 176px "Barlow Condensed", "Impact", Arial, sans-serif';
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.strokeText('JEERA UP', 0, 18);
+        ctx.fillStyle = '#111827';
+        ctx.fillText('JEERA UP', 0, 18);
+      } else if (hasCrestBadge) {
+        // Red/purple CAMPA crest badge above bold energy CAMPA wordmark
+        const bGrad = ctx.createLinearGradient(-145, -132, 145, -78);
+        bGrad.addColorStop(0, '#5E2CA5');
+        bGrad.addColorStop(1, '#E8483C');
+        ctx.fillStyle = bGrad;
+        roundRect(ctx, -150, -128, 300, 56, 28);
+        ctx.fill();
+        ctx.font = 'italic 900 44px "Barlow Condensed", Arial, sans-serif';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('CAMPA', 0, -99);
 
-      // Heritage gold outer keyline
-      ctx.lineWidth = 14;
-      ctx.strokeStyle = t.labelGold || '#D4A64A';
-      ctx.strokeText('CAMPA', 0, 0);
-
-      // Crisp white inner fill
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('CAMPA', 0, 0);
+        ctx.font = 'italic 900 184px "Barlow Condensed", "Impact", Arial, sans-serif';
+        ctx.lineWidth = 20;
+        ctx.strokeStyle = 'rgba(17, 19, 24, 0.72)';
+        ctx.strokeText('CAMPA', 6, 22);
+        ctx.lineWidth = 11;
+        ctx.strokeStyle = t.labelAccent;
+        ctx.strokeText('CAMPA', 0, 14);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('CAMPA', 0, 14);
+      } else {
+        ctx.font = 'italic 900 214px "Barlow Condensed", "Impact", Arial, sans-serif';
+        ctx.lineWidth = 22;
+        ctx.strokeStyle = isDarkText ? 'rgba(255,255,255,0.75)' : 'rgba(17, 19, 24, 0.65)';
+        ctx.strokeText('CAMPA', 6, 12);
+        ctx.lineWidth = 13;
+        ctx.strokeStyle = t.labelGold || '#D4A64A';
+        ctx.strokeText('CAMPA', 0, 0);
+        ctx.fillStyle = t.labelLogoColor || '#FFFFFF';
+        ctx.fillText('CAMPA', 0, 0);
+      }
       ctx.restore();
 
-      // Active flavor pill beneath logo (uses exact flavor secondary + WCAG ink)
+      // Active flavor pill beneath logo
       ctx.save();
-      const fW = Math.max(360, product.labelFlavor.length * 42 + 110);
+      const pillLabel = product.labelFlavor;
+      const fW = Math.max(400, pillLabel.length * 36 + 120);
       ctx.fillStyle = t.labelAccent;
-      roundRect(ctx, cx - fW / 2, 412, fW, 74, 37);
+      roundRect(ctx, cx - fW / 2, 408, fW, 76, 38);
       ctx.fill();
       ctx.fillStyle = t.labelPillText || '#FFFFFF';
-      ctx.font = 'italic 900 46px "Barlow Condensed", Arial, sans-serif';
+      ctx.font = 'italic 900 42px "Barlow Condensed", Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(product.labelFlavor, cx, 450);
+      ctx.fillText(pillLabel, cx, 446);
       ctx.restore();
 
       // Sub-tagline under flavor pill
       ctx.save();
-      ctx.fillStyle = 'rgba(255,255,255,0.94)';
-      ctx.font = '700 26px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillStyle = isDarkText ? '#1C162B' : 'rgba(255,255,255,0.94)';
+      ctx.font = '700 25px "Plus Jakarta Sans", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(product.lockedTo200 ? 'PREBIOTIC • FIZZ BHI. GOODNESS BHI.' : product.tagline.toUpperCase(), cx, 538);
+      ctx.fillText(product.tagline.toUpperCase(), cx, 536);
       ctx.restore();
 
       // Left wrap side: Heritage Story + Net Qty
       ctx.save();
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isDarkText ? '#1C162B' : '#FFFFFF';
       ctx.textAlign = 'left';
       ctx.font = '800 32px "Barlow Condensed", Arial, sans-serif';
       ctx.fillText('THE GREAT INDIAN TASTE', 64, 145);
       ctx.font = '600 22px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.86)';
-      ctx.fillText('Since 1977 • Sparkling Beverage', 64, 185);
+      ctx.globalAlpha = 0.88;
+      ctx.fillText(`Since 1977 • ${product.formFactor === 'can' ? 'Chilled Can' : 'Sparkling PET'}`, 64, 185);
       ctx.fillText('Serve Chilled • Store Cool & Dry', 64, 222);
+      ctx.globalAlpha = 1;
 
       // Net Qty Stamp
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillStyle = isDarkText ? 'rgba(28,22,43,0.12)' : 'rgba(0,0,0,0.34)';
       roundRect(ctx, 64, 286, 220, 126, 20);
       ctx.fill();
       ctx.strokeStyle = t.labelAccent;
       ctx.lineWidth = 4;
       ctx.stroke();
 
-      ctx.fillStyle = t.labelAccent;
+      ctx.fillStyle = isDarkText ? '#1C162B' : t.labelGold || '#FDE68A';
       ctx.font = '800 20px "Plus Jakarta Sans", Arial, sans-serif';
       ctx.fillText('NET QUANTITY', 88, 326);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isDarkText ? '#1C162B' : '#FFFFFF';
       ctx.font = '900 54px "Barlow Condensed", Arial, sans-serif';
       ctx.fillText(size.label.toUpperCase(), 88, 382);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.fillStyle = isDarkText ? '#1C162B' : 'rgba(255,255,255,0.88)';
       ctx.font = '700 24px "Plus Jakarta Sans", Arial, sans-serif';
       ctx.fillText(`MRP ₹${size.price} (Incl. taxes)`, 64, 474);
       ctx.restore();
@@ -3726,6 +4214,12 @@
       renderer: null,
       bottleRoot: null,
       bottleBodyGroup: null,
+      petContainerGroup: null,
+      canBodyGroup: null,
+      canBaseMat: null,
+      canLabelMat: null,
+      canTabGroup: null,
+      canTabHitMesh: null,
       capGroup: null,
       capHitMesh: null,
       liquidMat: null,
@@ -3995,9 +4489,11 @@
 
         scene.add(pedestalGroup);
 
-        // Bottle Root (scales & floats)
+        // Bottle Root (scales & floats) holds active form factor (PET bottle OR sleek aluminum can)
         const bottleRoot = new THREE.Group();
-        const bottleBodyGroup = new THREE.Group();
+        const bottleBodyGroup = new THREE.Group(); // shared rotating frame
+        const petContainerGroup = new THREE.Group();
+        bottleBodyGroup.add(petContainerGroup);
         bottleRoot.add(bottleBodyGroup);
         scene.add(bottleRoot);
 
@@ -4254,7 +4750,126 @@
 
         bottleBodyGroup.add(capGroup);
 
-        // 6. Signature CO2 Fizz Burst Particle Systems (attached to bottle mouth coordinate frame)
+        // 6. Sleek 3D Aluminum Can Group (toggled automatically for Can products)
+        const canBodyGroup = new THREE.Group();
+        canBodyGroup.visible = false;
+
+        const canBaseMat = new THREE.MeshStandardMaterial({
+          color: 0xd8dce3,
+          metalness: 0.88,
+          roughness: 0.24,
+          envMapIntensity: 1.45
+        });
+
+        const aluMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0,
+          metalness: 0.92,
+          roughness: 0.22,
+          envMapIntensity: 1.5
+        });
+
+        const canPts = [
+          [0.0, 0.14],
+          [0.54, 0.14],
+          [0.64, 0.08],
+          [0.72, 0.22],
+          [0.785, 0.44],
+          [0.79, 0.62],
+          [0.79, 3.06],
+          [0.76, 3.24],
+          [0.68, 3.44],
+          [0.66, 3.55],
+          [0.685, 3.60]
+        ].map(([r, y]) => new THREE.Vector2(r, y));
+        const canShell = new THREE.Mesh(new THREE.LatheGeometry(canPts, 64), canBaseMat);
+        canBodyGroup.add(canShell);
+
+        // Brushed aluminum top lid & chime rim
+        const canRimTop = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.032, 12, 56), aluMat);
+        canRimTop.rotation.x = Math.PI / 2;
+        canRimTop.position.y = 3.59;
+        canBodyGroup.add(canRimTop);
+
+        const canLid = new THREE.Mesh(new THREE.CircleGeometry(0.66, 48), aluMat);
+        canLid.rotation.x = -Math.PI / 2;
+        canLid.position.y = 3.555;
+        canBodyGroup.add(canLid);
+
+        // Dark recessed scored mouth opening (revealed when pull-tab pops open!)
+        const canOpening = new THREE.Mesh(
+          new THREE.CircleGeometry(0.16, 24),
+          new THREE.MeshBasicMaterial({ color: 0x0d0b14 })
+        );
+        canOpening.rotation.x = -Math.PI / 2;
+        canOpening.scale.set(1.0, 1.35, 1);
+        canOpening.position.set(0, 3.56, 0.26);
+        canBodyGroup.add(canOpening);
+
+        // Full-wrap metallic/matte can label sleeve
+        const canLabelMat = new THREE.MeshPhysicalMaterial({
+          roughness: 0.26,
+          metalness: 0.24,
+          clearcoat: 0.65,
+          clearcoatRoughness: 0.16,
+          envMapIntensity: 1.2
+        });
+        const canLabelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.794, 0.794, 2.48, 64, 1, true), canLabelMat);
+        canLabelMesh.position.y = 1.84;
+        canLabelMesh.rotation.y = Math.PI;
+        canBodyGroup.add(canLabelMesh);
+
+        // Animated Pull-Tab Group
+        const canTabGroup = new THREE.Group();
+        canTabGroup.position.set(0, 3.575, 0);
+        const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.04, 16), aluMat);
+        canTabGroup.add(rivet);
+        const tabRing = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.44), aluMat);
+        tabRing.position.set(0, 0.02, -0.14);
+        canTabGroup.add(tabRing);
+        const tabHole = new THREE.Mesh(
+          new THREE.CircleGeometry(0.07, 16),
+          new THREE.MeshBasicMaterial({ color: 0x334155 })
+        );
+        tabHole.rotation.x = -Math.PI / 2;
+        tabHole.position.set(0, 0.036, -0.22);
+        canTabGroup.add(tabHole);
+        const canTabHitMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.68, 0.68, 0.36, 20),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+        );
+        canTabHitMesh.position.y = 0.06;
+        canTabGroup.add(canTabHitMesh);
+        canBodyGroup.add(canTabGroup);
+
+        // Chilled condensation droplets on sleek aluminum can
+        const canDropCount = 165;
+        const canDroplets = new THREE.InstancedMesh(dropletGeo, dropletMat, canDropCount);
+        const cDummy = new THREE.Object3D();
+        for (let i = 0; i < canDropCount; i++) {
+          const y = 0.68 + Math.random() * 2.38;
+          const ang = Math.random() * Math.PI * 2;
+          const rad = 0.799;
+          const x = Math.sin(ang) * rad;
+          const z = Math.cos(ang) * rad;
+          const s = 0.012 + Math.random() * 0.022;
+          cDummy.position.set(x, y, z);
+          cDummy.lookAt(x * 2, y, z * 2);
+          cDummy.scale.set(s, s * (1.15 + Math.random() * 0.3), s * 0.52);
+          cDummy.updateMatrix();
+          canDroplets.setMatrixAt(i, cDummy.matrix);
+        }
+        canDroplets.instanceMatrix.needsUpdate = true;
+        canBodyGroup.add(canDroplets);
+
+        bottleBodyGroup.add(canBodyGroup);
+
+        // Move bottle-only parts into petContainerGroup so we cleanly toggle PET vs Can
+        [shellMesh, dropletsMesh, collarRing, mouthRim, liqMesh, meniscus, internalBubbles, labelMesh, tamperRing, capGroup].forEach((m) => {
+          bottleBodyGroup.remove(m);
+          petContainerGroup.add(m);
+        });
+
+        // 7. Signature CO2 Fizz Burst Particle Systems (shared between bottle mouth & can opening)
         const fizzGroup = new THREE.Group();
         fizzGroup.position.set(0, 4.10, 0);
         bottleBodyGroup.add(fizzGroup);
@@ -4286,6 +4901,12 @@
           renderer,
           bottleRoot,
           bottleBodyGroup,
+          petContainerGroup,
+          canBodyGroup,
+          canBaseMat,
+          canLabelMat,
+          canTabGroup,
+          canTabHitMesh,
           capGroup,
           capHitMesh,
           liquidMat,
@@ -4363,20 +4984,45 @@
       if (!three.ok) return;
       const t = product.theme;
 
+      const isCan = product.formFactor === 'can';
+      three.petContainerGroup.visible = !isCan;
+      three.canBodyGroup.visible = isCan;
+      three.fizzGroup.position.set(0, isCan ? 3.58 : 4.10, isCan ? 0.24 : 0);
+
+      // Update hotspot anchor positions for PET bottle vs Sleek Can
+      if (three.hotspots.length === 3) {
+        if (isCan) {
+          three.hotspots[0].local.set(0.24, 3.62, 0.22);
+          three.hotspots[1].local.set(-0.64, 1.88, 0.50);
+          three.hotspots[2].local.set(0.60, 0.44, 0.56);
+        } else {
+          three.hotspots[0].local.set(0.32, 4.02, 0.16);
+          three.hotspots[1].local.set(-0.62, 1.98, 0.44);
+          three.hotspots[2].local.set(0.58, 0.62, 0.52);
+        }
+      }
+
       // Liquid, cap & lighting tint
       three.liquidMat.color.setHex(t.liquidColor);
       three.liquidMat.emissive.setHex(t.liquidEmissive);
       three.liquidMat.opacity = t.liquidOpacity;
       three.capMat.color.setHex(t.capColor);
       three.tamperMat.color.setHex(t.capColor);
+      if (three.canBaseMat && t.canBaseColor !== undefined) {
+        three.canBaseMat.color.setHex(t.canBaseColor);
+      }
       three.accentLight.color.set(t.secondary);
       if (three.pedestalGlowMat) three.pedestalGlowMat.color.set(t.accent);
 
-      // Update label texture cleanly
+      // Update label texture cleanly (applied to both PET sleeve & Can sleeve)
       if (three.activeLabelTex) three.activeLabelTex.dispose();
       three.activeLabelTex = generateLabelTexture(product, size);
       three.labelMat.map = three.activeLabelTex;
       three.labelMat.needsUpdate = true;
+      three.canLabelMat.map = three.activeLabelTex;
+      three.canLabelMat.needsUpdate = true;
+      three.canLabelMat.metalness = (t.motif === 'silver-zero' || product.id === 'lemon-can') ? 0.52 : 0.16;
+      three.canLabelMat.roughness = t.motif === 'split-lightning' || t.motif === 'gold-bolts' ? 0.46 : 0.24;
 
       // Update cap top texture cleanly
       if (three.activeCapTex) three.activeCapTex.dispose();
@@ -4532,10 +5178,11 @@
     }
 
     function isHittingCap(event) {
-      if (!three.ok) return false;
+      if (!three.ok || state.viewMode !== '3d') return false;
       updateRaycastPointer(event);
       three.raycaster.setFromCamera(three.pointer, three.camera);
-      const hits = three.raycaster.intersectObject(three.capHitMesh, false);
+      const target = getActiveProduct().formFactor === 'can' ? three.canTabHitMesh : three.capHitMesh;
+      const hits = three.raycaster.intersectObject(target, false);
       return hits.length > 0;
     }
 
@@ -4676,6 +5323,11 @@
         -p2Smooth * 0.68
       );
 
+      // Can pull-tab lift animation when active product is a sleek aluminum can
+      if (three.canTabGroup) {
+        three.canTabGroup.rotation.x = -easeOut * 1.12;
+      }
+
       // Smoothly dolly camera slightly back when cap is open or large 2L bottle selected
       const desiredCamZ = three.baseCamZ + (state.isCapOpen ? 1.15 : 0) + Math.max(0, three.currentSY - 0.92) * 2.2;
       three.currentCamZ += (desiredCamZ - three.currentCamZ) * 0.08;
@@ -4726,9 +5378,9 @@
           data-index="${idx}"
           aria-pressed="${idx === state.productIndex}"
         >
-          <span class="nav-dot" style="background:${p.theme.swatchGrad};"></span>
+          ${renderThumbHtml(p, 'nav-thumb', p.shortLabel.charAt(0))}
           <span>${p.shortLabel}</span>
-          ${p.lockedTo200 ? '<span class="nav-pill-tag">₹20 POP</span>' : ''}
+          ${p.formFactor === 'can' ? '<span class="nav-pill-tag">CAN</span>' : ''}
         </button>
       `).join('');
 
@@ -4742,10 +5394,9 @@
     function renderSizeStrip() {
       const product = getActiveProduct();
       const activeSize = getActiveSize();
+      const sizes = getAvailableSizes(product);
 
-      el.sizeStrip.innerHTML = STANDARD_SIZES.map((s) => {
-        const isLockedOut = product.lockedTo200 && s.id !== '200ml';
-        const displayPrice = product.lockedTo200 && s.id === '200ml' ? 20 : s.price;
+      el.sizeStrip.innerHTML = sizes.map((s) => {
         const isSelected = activeSize.id === s.id;
         return `
           <button
@@ -4754,19 +5405,18 @@
             aria-checked="${isSelected}"
             class="size-pill ${isSelected ? 'active' : ''}"
             data-size-id="${s.id}"
-            ${isLockedOut ? 'disabled title="Campa POP is exclusively available in 200 ml ₹20"' : ''}
           >
             <span class="size-vol">${s.label}</span>
-            <span class="size-mrp">₹${displayPrice}</span>
+            <span class="size-mrp">₹${s.price}</span>
           </button>
         `;
       }).join('');
 
-      el.sizeLockNote.innerHTML = product.lockedTo200
-        ? '🔒 Campa POP prebiotic range is exclusively in 200 ml ₹20'
-        : '';
+      el.sizeLockNote.innerHTML = product.formFactor === 'can'
+        ? '🥫 Sleek Aluminum Can • Recyclable pull-tab fizz'
+        : '🧴 Swirled PET Bottle • Resealable screw cap';
 
-      el.sizeStrip.querySelectorAll('.size-pill:not(:disabled)').forEach((btn) => {
+      el.sizeStrip.querySelectorAll('.size-pill').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.sizeId = btn.dataset.sizeId;
           syncUI(false);
@@ -4782,19 +5432,27 @@
 
     function renderProductsGrid() {
       el.productsGrid.innerHTML = PRODUCTS.map((p, idx) => {
-        const priceRange = p.lockedTo200 ? '200 ml • ₹20' : '200 ml – 2 L • ₹10–₹80';
+        const sizes = getAvailableSizes(p);
+        const minP = sizes[0];
+        const maxP = sizes[sizes.length - 1];
+        const priceRange = sizes.length === 1
+          ? `${minP.label} • ₹${minP.price}`
+          : `${minP.label} – ${maxP.label} • ₹${minP.price}–₹${maxP.price}`;
         return `
-          <article class="product-card ${idx === state.productIndex ? 'active-card' : ''}" data-index="${idx}" tabindex="0" role="button" aria-label="View ${p.name} in 3D">
+          <article class="product-card ${idx === state.productIndex ? 'active-card' : ''}" data-index="${idx}" tabindex="0" role="button" aria-label="View ${p.name}">
             <div class="product-card-top">
-              <div class="product-swatch" style="background:${p.theme.swatchGrad};">C</div>
-              <span class="product-badge">${p.badge}</span>
+              ${renderThumbHtml(p, 'product-thumb-wrap', 'C')}
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+                <span class="product-badge">${p.badge}</span>
+                <span class="form-chip">${p.formFactor === 'can' ? 'Can' : 'PET Bottle'}</span>
+              </div>
             </div>
             <h3>${p.name}</h3>
             <p class="product-card-tagline">${p.tagline}</p>
             <p class="product-card-desc">${p.description}</p>
             <div class="product-card-foot">
-              <span style="color:var(--text-muted);">${priceRange}</span>
-              <span class="product-card-cta">View in 3D →</span>
+              <span style="color:var(--text-muted);">From ₹${minP.price} • ${priceRange}</span>
+              <span class="product-card-cta">Inspect →</span>
             </div>
           </article>
         `;
@@ -4830,7 +5488,8 @@
       el.flavorTitle.textContent = product.name;
       el.flavorTagline.textContent = product.tagline;
       el.watermarkText.textContent = product.labelFlavor;
-      el.quickSpecText.innerHTML = `<strong>${size.label}</strong> PET • ₹${size.price}`;
+      const isCan = product.formFactor === 'can';
+      el.quickSpecText.innerHTML = `<strong>${size.label}</strong> ${isCan ? 'Can' : 'PET'} • ₹${size.price}`;
 
       el.labelMiniChips.innerHTML = product.highlights
         .map((h) => `<span class="mini-chip">${h}</span>`)
@@ -4840,6 +5499,7 @@
       const pricing = getPackPricing(size, state.packType);
       el.packSingleBtn.classList.toggle('active', state.packType === 'single');
       el.packCaseBtn.classList.toggle('active', state.packType === 'case24');
+      el.packSingleBtn.textContent = isCan ? 'Single Can' : 'Single Bottle';
       el.priceMrpLabel.textContent = state.packType === 'case24' ? 'Bulk Saver (24×)' : 'Live MRP';
       el.priceBadgeValue.innerHTML = state.packType === 'case24'
         ? `₹${pricing.unitPrice}<span class="price-strike">₹${pricing.fullPrice}</span><span>• ${size.label}</span>`
@@ -4851,12 +5511,24 @@
         el.priceSavingsLine.hidden = true;
       }
       el.qtyVal.textContent = state.qty;
-      el.hotspotBaseText.textContent = `100% Recyclable PET • Pack Size: ${size.label}`;
+      el.hotspotCapTitle.textContent = isCan ? 'Pull-Tab Fizz Seal' : 'Seal & Fizz Cap';
+      el.hotspotCapText.textContent = 'High-Fizz Carbonation — Click to Open';
+      el.hotspotBaseTitle.textContent = isCan ? 'Eco Aluminium Can' : 'Eco PET Base';
+      el.hotspotBaseText.textContent = isCan
+        ? `100% Recyclable Aluminium • Pack Size: ${size.label}`
+        : `100% Recyclable PET • Pack Size: ${size.label}`;
 
       el.capToggleBtn.classList.toggle('is-open', state.isCapOpen);
       el.capToggleBtn.setAttribute('aria-pressed', String(state.isCapOpen));
-      el.capToggleText.textContent = state.isCapOpen ? 'Close Cap' : 'Open Cap';
-      el.hotspotPopBtn.textContent = state.isCapOpen ? 'Close Cap ↘' : 'Pop Cap ↗';
+      el.capToggleText.textContent = isCan
+        ? (state.isCapOpen ? 'Reseal' : 'Pop Tab')
+        : (state.isCapOpen ? 'Close Cap' : 'Open Cap');
+      el.hotspotPopBtn.textContent = isCan
+        ? (state.isCapOpen ? 'Reseal ↘' : 'Pop Tab ↗')
+        : (state.isCapOpen ? 'Close Cap ↘' : 'Open Cap ↗');
+
+      // Update Real Photo Tilt Stage image & graceful fallback
+      updateRealPhotoStage(product);
 
       renderProductNav();
       renderSizeStrip();
@@ -4874,13 +5546,45 @@
       }
     }
 
+    function updateRealPhotoStage(product) {
+      el.photoFallbackCard.style.background = product.theme.swatchGrad;
+      el.photoFallbackCard.classList.toggle('is-can', product.formFactor === 'can');
+      el.photoFallbackName.textContent = product.name;
+      el.photoFallbackPath.textContent = product.image;
+      el.photoTiltImg.alt = product.name;
+      el.photoTiltImg.style.display = 'block';
+      el.photoFallbackCard.style.display = 'none';
+      el.photoTiltImg.onerror = () => {
+        el.photoTiltImg.style.display = 'none';
+        el.photoFallbackCard.style.display = 'flex';
+      };
+      if (el.photoTiltImg.getAttribute('src') !== product.image) {
+        el.photoTiltImg.setAttribute('src', product.image);
+      } else if (el.photoTiltImg.complete && el.photoTiltImg.naturalWidth === 0) {
+        el.photoTiltImg.style.display = 'none';
+        el.photoFallbackCard.style.display = 'flex';
+      }
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode === 'photo' ? 'photo' : '3d';
+      const isPhoto = state.viewMode === 'photo';
+      el.stageContainer.classList.toggle('mode-photo', isPhoto);
+      el.realPhotoStage.classList.toggle('active', isPhoto);
+      el.realPhotoStage.setAttribute('aria-hidden', String(!isPhoto));
+      el.mode3dBtn.classList.toggle('active', !isPhoto);
+      el.mode3dBtn.setAttribute('aria-selected', String(!isPhoto));
+      el.modePhotoBtn.classList.toggle('active', isPhoto);
+      el.modePhotoBtn.setAttribute('aria-selected', String(isPhoto));
+      if (isPhoto) closeAllHotspots();
+    }
+
     function selectProduct(idx) {
       state.productIndex = (idx + PRODUCTS.length) % PRODUCTS.length;
       const product = getActiveProduct();
-      if (product.lockedTo200) {
-        state.sizeId = '200ml';
-      } else if (!STANDARD_SIZES.some((s) => s.id === state.sizeId)) {
-        state.sizeId = '500ml';
+      const avail = getAvailableSizes(product);
+      if (!avail.some((s) => s.id === state.sizeId)) {
+        state.sizeId = product.defaultSizeId || avail[0].id;
       }
       state.qty = 1;
       // Add a pleasing spin impulse when switching products
@@ -4889,20 +5593,26 @@
     }
 
     function toggleCapState() {
+      const product = getActiveProduct();
+      const isCan = product.formFactor === 'can';
       state.isCapOpen = !state.isCapOpen;
       three.capTarget = state.isCapOpen ? 1 : 0;
 
       el.capToggleBtn.classList.toggle('is-open', state.isCapOpen);
       el.capToggleBtn.setAttribute('aria-pressed', String(state.isCapOpen));
-      el.capToggleText.textContent = state.isCapOpen ? 'Close Cap' : 'Open Cap';
-      el.hotspotPopBtn.textContent = state.isCapOpen ? 'Close Cap ↘' : 'Pop Cap ↗';
+      el.capToggleText.textContent = isCan
+        ? (state.isCapOpen ? 'Reseal' : 'Pop Tab')
+        : (state.isCapOpen ? 'Close Cap' : 'Open Cap');
+      el.hotspotPopBtn.textContent = isCan
+        ? (state.isCapOpen ? 'Reseal ↘' : 'Pop Tab ↗')
+        : (state.isCapOpen ? 'Close Cap ↘' : 'Open Cap ↗');
 
       playFizzSound(state.isCapOpen);
       if (state.isCapOpen) {
         launchFizzBurst(1.08);
-        showToast(`Pop! Fresh fizz burst from ${getActiveProduct().name}`);
+        showToast(isCan ? `Psst! Crisp pull-tab fizz from ${product.name}` : `Pop! Fresh fizz burst from ${product.name}`);
       } else {
-        showToast('Cap resealed — click anytime to replay!');
+        showToast(isCan ? 'Can resealed — click anytime to replay!' : 'Cap resealed — click anytime to replay!');
       }
     }
 
@@ -4924,6 +5634,7 @@
           key,
           productId: product.id,
           name: product.name,
+          image: product.image,
           sizeId: size.id,
           sizeLabel: size.label,
           packType,
@@ -4976,9 +5687,10 @@
 
       el.cartItemsContainer.innerHTML = state.cart.map((item) => {
         const isCase = item.packType === 'case24';
+        const prod = PRODUCTS.find((p) => p.id === item.productId) || { name: item.name, image: item.image || '', theme: { swatchGrad: item.swatchGrad } };
         return `
         <div class="cart-item">
-          <div class="cart-item-swatch" style="background:${item.swatchGrad};">${isCase ? '24×' : 'C'}</div>
+          ${renderThumbHtml(prod, 'cart-thumb-wrap', isCase ? '24×' : 'C')}
           <div class="cart-item-info">
             <div class="cart-item-name">${item.name}${isCase ? '<span class="cart-pack-badge">Case of 24</span>' : ''}</div>
             <div class="cart-item-meta">${item.sizeLabel} • ₹${item.price} ${isCase ? '/ case' : 'each'}</div>
@@ -5104,11 +5816,11 @@
                 <td>${fmtVal(n.sodium, 0)} mg</td>
                 <td><strong>${fmtVal(n.sodium * mult, 0)} mg</strong></td>
               </tr>
-              ${n.extraLabel ? `
+              ${n.caffeine > 0 ? `
               <tr>
-                <td><strong style="color:var(--accent-text);">${n.extraLabel}</strong></td>
-                <td>${fmtVal(n.extraValue)} ${n.extraUnit}</td>
-                <td><strong style="color:var(--accent-text);">${fmtVal(n.extraValue * mult)} ${n.extraUnit}</strong></td>
+                <td><strong style="color:var(--accent-text);">Caffeine</strong></td>
+                <td>${fmtVal(n.caffeine)} mg</td>
+                <td><strong style="color:var(--accent-text);">${fmtVal(n.caffeine * mult)} mg</strong></td>
               </tr>` : ''}
             </tbody>
           </table>
@@ -5213,6 +5925,9 @@
       const size = getActiveSize();
       const pricing = getPackPricing(size, state.packType);
       const buyNowItems = [{
+        productId: product.id,
+        image: product.image,
+        swatchGrad: product.theme.swatchGrad,
         name: product.name,
         sizeLabel: size.label,
         packType: state.packType,
@@ -5221,6 +5936,20 @@
         qty: state.qty
       }];
       openCheckoutModal(buyNowItems, false);
+    });
+
+    // View mode toggle (3D Model | Real Photo) & 3D perspective pointer tilt
+    el.mode3dBtn.addEventListener('click', () => setViewMode('3d'));
+    el.modePhotoBtn.addEventListener('click', () => setViewMode('photo'));
+
+    el.realPhotoStage.addEventListener('pointermove', (e) => {
+      const rect = el.realPhotoStage.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      el.photoTiltCard.style.transform = `rotateY(${(nx * 24).toFixed(2)}deg) rotateX(${(-ny * 18).toFixed(2)}deg)`;
+    });
+    el.realPhotoStage.addEventListener('pointerleave', () => {
+      el.photoTiltCard.style.transform = 'rotateY(0deg) rotateX(0deg)';
     });
 
     el.packSingleBtn.addEventListener('click', () => {
@@ -5321,14 +6050,21 @@
             </tr>
           </thead>
           <tbody>
-            ${items.map((i) => `
+            ${items.map((i) => {
+              const prod = PRODUCTS.find((p) => p.id === i.productId) || { name: i.name, image: i.image || '', theme: { swatchGrad: i.swatchGrad || 'linear-gradient(135deg,#5E2CA5,#E8483C)' } };
+              return `
               <tr>
-                <td><strong>${i.name}</strong><br /><span style="font-size:0.74rem;color:var(--text-muted);">${i.sizeLabel}</span></td>
+                <td>
+                  <div class="checkout-item-cell">
+                    ${renderThumbHtml(prod, 'checkout-thumb', 'C')}
+                    <div><strong>${i.name}</strong><br /><span style="font-size:0.74rem;color:var(--text-muted);">${i.sizeLabel}</span></div>
+                  </div>
+                </td>
                 <td>${i.packType === 'case24' ? 'Case of 24' : 'Single'}</td>
                 <td>${i.qty}</td>
                 <td><strong>₹${i.price * i.qty}</strong></td>
-              </tr>
-            `).join('')}
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>
 
@@ -5349,7 +6085,7 @@
             <label for="delivery-city-input">Delivery City *</label>
             <input id="delivery-city-input" class="checkout-input" type="text" placeholder="e.g., Mumbai" maxlength="60" required />
             <div class="city-chips">
-              ${['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Pune', 'Chennai'].map((city) =>
+              ${['Hyderabad', 'Mumbai', 'Delhi', 'Bengaluru', 'Pune', 'Chennai'].map((city) =>
                 `<button type="button" class="city-chip" data-city="${city}">${city}</button>`
               ).join('')}
             </div>
